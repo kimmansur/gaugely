@@ -11,8 +11,8 @@
     <RootNamespace>RateTray</RootNamespace>
     <Version>0.9.6</Version>
     <Product>Gaugely</Product>
-    <Company>nowrap</Company>
-    <Authors>nowrap</Authors>
+    <Company>nowrap, kimmansur</Company>
+    <Authors>nowrap, kimmansur</Authors>
     <Copyright>Copyright (c) 2026 nowrap (RateTray) and Gaugely contributors</Copyright>
     <Description>Live usage limits for your AI subscriptions, in the Windows tray. Fork of RateTray.</Description>
 

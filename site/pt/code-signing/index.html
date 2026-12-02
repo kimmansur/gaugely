@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Política de assinatura de código — Gaugely</title>
+  <meta name="description" content="Como as versões do Gaugely são geradas e assinadas, e quem aprova.">
+  <link rel="canonical" href="https://kimmansur.github.io/gaugely/pt/code-signing/">
+  <link rel="alternate" hreflang="en" href="https://kimmansur.github.io/gaugely/code-signing/">
+  <link rel="alternate" hreflang="pt-BR" href="https://kimmansur.github.io/gaugely/pt/code-signing/">
+  <link rel="icon" href="../../assets/img/icon.png">
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="../../pt/"><img src="../../assets/img/icon.png" alt="" width="32" height="32">Gaugely</a>
+      <nav class="lang" aria-label="Language">
+        <a href="../../code-signing/" lang="en">English</a>
+        <a href="../../pt/code-signing/" lang="pt-BR" aria-current="page">Português</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Política de assinatura de código</h1>
+      <p class="lead">Free code signing provided by <a href="https://about.signpath.io/">SignPath.io</a>, certificate by <a href="https://signpath.org/">SignPath Foundation</a>. (Assinatura de código gratuita da SignPath.io, certificado da SignPath Foundation.)</p>
+      <p class="note"><strong>Situação:</strong> o Gaugely está pedindo entrada no programa da SignPath Foundation. Até ser aprovado, as versões não são assinadas; confira cada download com o <code>SHA256SUMS.txt</code>, como explica a seção de <a href="../#install">instalação</a>.</p>
+
+      <section aria-labelledby="what">
+        <h2 id="what">O que é assinado</h2>
+        <p>Só o <code>Gaugely.exe</code> gerado pelo <a href="https://github.com/kimmansur/gaugely/blob/main/.github/workflows/release.yml">workflow de release</a> deste repositório, a partir de uma tag de versão, depois de passar nos testes unitários e de ponta a ponta. Nada compilado em máquina pessoal é assinado. O Gaugely não traz binários de terceiros; as bibliotecas que usa vêm do runtime do .NET.</p>
+      </section>
+
+      <section aria-labelledby="team">
+        <h2 id="team">Papéis</h2>
+        <ul class="checks">
+          <li><strong>Commits e revisão:</strong> <a href="https://github.com/kimmansur">kimmansur</a> (mantenedor). Contribuições de fora chegam por pull request e são revisadas antes do merge.</li>
+          <li><strong>Aprovação:</strong> <a href="https://github.com/kimmansur">kimmansur</a>. Cada pedido de assinatura é aprovado à mão.</li>
+        </ul>
+        <p class="fine">O Gaugely é um fork do <a href="https://github.com/nowrap/rate-tray">RateTray</a>, de nowrap, que não tem papel na assinatura das versões do Gaugely.</p>
+      </section>
+
+      <section aria-labelledby="privacy">
+        <h2 id="privacy">Privacidade</h2>
+        <p>Este programa não transfere nenhuma informação a outros sistemas em rede, exceto quando pedido expressamente pelo usuário ou por quem o instala ou opera. Detalhes na <a href="../privacy/">política de privacidade</a>.</p>
+      </section>
+    </main>
+
+    <footer>
+      <a href="https://github.com/kimmansur/gaugely">GitHub</a> ·
+      <a href="../../pt/privacy/">Privacidade</a> ·
+      <a href="../../pt/code-signing/">Assinatura de código</a> ·
+      <a href="https://github.com/kimmansur/gaugely/blob/main/SECURITY.md">Segurança</a> ·
+      Licença MIT
+    </footer>
+  </div>
+</body>
+</html>

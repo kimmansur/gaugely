@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Política de privacidade — Gaugely</title>
+  <meta name="description" content="O que o Gaugely guarda no seu PC e o que envia, para qual serviço e quando.">
+  <link rel="canonical" href="https://kimmansur.github.io/gaugely/pt/privacy/">
+  <link rel="alternate" hreflang="en" href="https://kimmansur.github.io/gaugely/privacy/">
+  <link rel="alternate" hreflang="pt-BR" href="https://kimmansur.github.io/gaugely/pt/privacy/">
+  <link rel="icon" href="../../assets/img/icon.png">
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="../../pt/"><img src="../../assets/img/icon.png" alt="" width="32" height="32">Gaugely</a>
+      <nav class="lang" aria-label="Language">
+        <a href="../../privacy/" lang="en">English</a>
+        <a href="../../pt/privacy/" lang="pt-BR" aria-current="page">Português</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Política de privacidade</h1>
+      <p class="lead">O Gaugely roda só no seu PC. Não tem conta, telemetria, relatório de falhas nem servidor nosso.</p>
+      <p><strong>Este programa não transfere nenhuma informação a outros sistemas em rede, exceto quando pedido expressamente pelo usuário ou por quem o instala ou opera.</strong> Cada envio abaixo só acontece porque você ativou aquele serviço ou salvou a chave dele.</p>
+
+      <section aria-labelledby="stored">
+        <h2 id="stored">O que fica no seu PC</h2>
+        <ul class="checks">
+          <li><strong>Configurações e últimas leituras</strong> em <code>%APPDATA%\Gaugely\</code> (<code>settings.json</code>, <code>cache.json</code>). O cache guarda só números, nomes de plano e horários de renovação, nunca chave ou token.</li>
+          <li><strong>Chaves de API</strong> no Gerenciador de Credenciais do Windows, cifradas pelo Windows para a sua conta, com nomes que começam por <code>Gaugely/</code>. Nunca vão para arquivo.</li>
+          <li><strong>Arquivos de login de outras ferramentas</strong> são só lidos: <code>.claude\.credentials.json</code> (Claude Code) e <code>.codex\auth.json</code> (Codex). O do Claude só é gravado se você ligar a renovação do token.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="sent">
+        <h2 id="sent">O que é enviado, e para onde</h2>
+        <p>Todo endereço é fixo no código. Pedidos que levam uma chave nunca seguem redirecionamento, então a chave não pode ser levada a outro servidor.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Destino</th><th>Quando</th><th>O que vai</th></tr></thead>
+              <tbody>
+              <tr><td><code>api.anthropic.com/api/oauth/usage</code></td><td>Claude ativado</td><td>O seu token OAuth do Claude</td></tr>
+              <tr><td><code>platform.claude.com/v1/oauth/token</code></td><td>Só se você ligar a renovação do token e ele tiver vencido</td><td>O seu refresh token do Claude</td></tr>
+              <tr><td><code>api.kimi.com/coding/v1/usages</code></td><td>Há uma chave do Kimi Code salva</td><td>Essa chave</td></tr>
+              <tr><td><code>api.moonshot.ai/v1/users/me/balance</code></td><td>Há uma chave da plataforma Kimi salva</td><td>Essa chave</td></tr>
+              <tr><td><code>api.z.ai/api/monitor/usage/quota/limit</code></td><td>Há uma chave da Z.ai salva</td><td>Essa chave</td></tr>
+              <tr><td><code>openrouter.ai/api/v1/credits, /key</code></td><td>Há uma chave do OpenRouter salva</td><td>Essa chave</td></tr>
+              <tr><td><code>api.anthropic.com/v1/organizations/…</code></td><td>Há uma chave Admin da Anthropic salva</td><td>Essa chave</td></tr>
+              <tr><td><code>api.openai.com/v1/organization/…</code></td><td>Há uma chave Admin da OpenAI salva</td><td>Essa chave</td></tr>
+              <tr><td><code>api.deepseek.com/user/balance</code></td><td>Há uma chave da DeepSeek salva</td><td>Essa chave</td></tr>
+              <tr><td><code>api.experientiallabs.ai/api/v1/credits, /key</code></td><td>Há uma chave da Experiential Labs salva</td><td>Essa chave</td></tr>
+              <tr><td><code>api.github.com/repos/kimmansur/gaugely/…</code></td><td>Verificação de atualização (desligada por padrão) ou botões do Sobre</td><td>Nada: nem token, nem identificador</td></tr>
+              </tbody>
+            </table>
+          </div>
+        <p>Codex e Antigravity não usam rede a partir do Gaugely: ele abre os programas locais <code>codex</code> e <code>agy</code> e lê a saída deles. O que esses programas fazem segue as regras de quem os fornece.</p>
+      </section>
+
+      <section aria-labelledby="third">
+        <h2 id="third">Os próprios serviços</h2>
+        <p>Quando o Gaugely pergunta o seu uso a um serviço, esse serviço trata o pedido pela política de privacidade dele, como faria com qualquer outro cliente que use a mesma chave.</p>
+      </section>
+
+      <section aria-labelledby="contact">
+        <h2 id="contact">Mudanças e contato</h2>
+        <p>Esta página só muda junto com o código, e o histórico é público no <a href="https://github.com/kimmansur/gaugely/commits/main/site/pt/privacy">repositório</a>. A lista técnica completa está nas <a href="https://github.com/kimmansur/gaugely/blob/main/SECURITY.md">notas de segurança</a>. Dúvidas: <a href="https://github.com/kimmansur/gaugely/issues">abra uma issue</a>.</p>
+        <p class="fine">Atualizada em 2 de dezembro de 2026.</p>
+      </section>
+    </main>
+
+    <footer>
+      <a href="https://github.com/kimmansur/gaugely">GitHub</a> ·
+      <a href="../../pt/privacy/">Privacidade</a> ·
+      <a href="../../pt/code-signing/">Assinatura de código</a> ·
+      <a href="https://github.com/kimmansur/gaugely/blob/main/SECURITY.md">Segurança</a> ·
+      Licença MIT
+    </footer>
+  </div>
+</body>
+</html>

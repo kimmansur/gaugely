@@ -32,7 +32,7 @@ credential ever reaches it.
 **Windows Credential Manager**
 
 API keys are stored there and never in `settings.json`: `Gaugely/kimi` (Kimi Code),
-`Gaugely/kimi-platform`, `Gaugely/openrouter`, `Gaugely/openai-admin`, `Gaugely/anthropic-admin`,
+`Gaugely/kimi-platform`, `Gaugely/zai`, `Gaugely/openrouter`, `Gaugely/openai-admin`, `Gaugely/anthropic-admin`,
 `Gaugely/deepseek` and `Gaugely/experiential`. They are typed or pasted into the settings window, which writes them to
 the Credential Manager at once and clears the box; Cancel does not undo a saved or removed key. Keys saved by earlier builds under
 `RateTray-Nox/…` are read once and copied to the new names; the old entry is left in place so
@@ -53,6 +53,7 @@ official one:
 | `https://api.anthropic.com/api/oauth/usage` | Claude enabled | The Claude OAuth token |
 | `https://platform.claude.com/v1/oauth/token` | Only with `autoRefreshToken`, when the token has expired | The refresh token |
 | `https://api.kimi.com/coding/v1/usages` | A Kimi key is saved | The Kimi key |
+| `https://api.z.ai/api/monitor/usage/quota/limit` | A Z.ai key is saved | The Z.ai key |
 | `https://openrouter.ai/api/v1/credits`, `/key` | An OpenRouter key is saved | The OpenRouter key |
 | `https://api.anthropic.com/v1/organizations/cost_report`, `/usage_report/messages` | An Anthropic Admin key is saved | The Anthropic Admin key |
 | `https://api.openai.com/v1/organization/costs`, `/usage/completions` | An OpenAI Admin key is saved | The OpenAI Admin key |

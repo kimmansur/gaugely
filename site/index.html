@@ -102,7 +102,7 @@
           <li><strong>Only the official services.</strong> Every address is fixed in the code, and requests that carry a key never follow redirects.</li>
           <li><strong>Updates are your call.</strong> Checking is off by default; when you install one, its origin, checksum and version are verified first.</li>
         </ul>
-        <p>The full list of what is read and sent, and where, is in the <a href="https://github.com/kimmansur/gaugely/blob/main/SECURITY.md">security notes</a>.</p>
+        <p>What is stored and what is sent, to which service and when, is in the <a href="privacy/">privacy policy</a>; the technical detail is in the <a href="https://github.com/kimmansur/gaugely/blob/main/SECURITY.md">security notes</a>.</p>
       </section>
 
       <section aria-labelledby="install">
@@ -124,10 +124,10 @@
 scoop install gaugely/gaugely</code></pre>
             <h3>winget</h3>
             <pre><code>winget install kimmansur.Gaugely</code></pre>
-            <p class="fine">Submitted to the winget catalog; the command works once the package is approved. winget installs it without a Start menu shortcut: run <code>gaugely</code> once, then tick <em>Start with Windows</em> in the tray menu.</p>
+            <p class="fine">In the winget catalog. winget installs it without a Start menu shortcut: run <code>gaugely</code> once, then tick <em>Start with Windows</em> in the tray menu.</p>
           </div>
         </div>
-        <p class="note">Gaugely.exe is not code-signed, so the first time you run it Windows SmartScreen may say it protected your PC. Check the hash as above, then choose <em>More info → Run anyway</em>.</p>
+        <p class="note">Gaugely.exe is not code-signed yet (<a href="code-signing/">code signing policy</a>), so the first time you run it Windows SmartScreen may say it protected your PC. Check the hash as above, then choose <em>More info → Run anyway</em>.</p>
       </section>
 
       <section aria-labelledby="credits">
@@ -141,6 +141,8 @@ scoop install gaugely/gaugely</code></pre>
       <a href="https://github.com/kimmansur/gaugely">GitHub</a> ·
       <a href="https://github.com/kimmansur/gaugely/releases">Releases</a> ·
       <a href="https://github.com/kimmansur/gaugely/blob/main/CHANGELOG.md">Changelog</a> ·
+      <a href="privacy/">Privacy</a> ·
+      <a href="code-signing/">Code signing</a> ·
       <a href="https://github.com/kimmansur/gaugely/blob/main/SECURITY.md">Security</a> ·
       <a href="https://github.com/kimmansur/gaugely/issues">Issues</a> ·
       MIT license
