@@ -7,6 +7,15 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- Settings window redesign (presentation only; `settings.json` is unchanged): sidebar items have
+  colored icon squares, and the sidebar can be collapsed to icons with a button above the content
+  (not remembered after closing). Sections are cards with a small heading above and thin separators
+  between rows. Explanatory hints are now a "?" next to the label that shows the text on hover or
+  keyboard focus; warnings stay visible. A new Home page summarizes each service's last reading
+  (no network calls) with shortcuts. "Advanced" left the sidebar and opens from a row at the bottom
+  of Updates, with a Back link. Theme and widget mode are picked with thumbnail tiles.
+
 ## [0.9.7] - 2026-12-02
 
 ### Added

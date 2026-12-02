@@ -27,6 +27,16 @@ public sealed partial class SettingsWindow : Form
     private readonly Panel _sidebar = new();
     private readonly FlowLayoutPanel _navList = new();
     private readonly Panel _content = new();
+    private readonly Panel _pageHost = new();
+    private readonly Panel _topBar = new();
+    private readonly SidebarState _sidebarState = new();
+    private readonly ToolTip _tips = new();
+    private Font? _tipFont;
+    private IconButton? _toggleSidebar;
+    private BrandMark? _brand;
+    private Label? _footer;
+    private Control? _advancedPage;
+    private readonly List<SettingsPage> _navPages = [];
     private readonly List<(NavItem Item, Func<Control> Build)> _nav = [];
     private readonly Dictionary<NavItem, Control> _built = [];
     private NavItem? _current;
@@ -70,13 +80,13 @@ public sealed partial class SettingsWindow : Form
         HandleCreated += (_, _) => _theme.ApplyTo(this);
 
         BuildShell();
-        AddPage("\uE71D", Loc.T("settings.nav.services"), ServicesPage);
-        AddPage("\uE7F4", Loc.T("settings.nav.tray"), TrayPage);
-        AddPage("\uE8A7", Loc.T("settings.nav.widget"), WidgetPage);
-        AddPage("\uE790", Loc.T("settings.nav.appearance"), AppearancePage);
-        AddPage("\uEA8F", Loc.T("settings.nav.alerts"), AlertsPage);
-        AddPage("\uE895", Loc.T("settings.nav.updates"), UpdatesPage);
-        AddPage("\uE943", Loc.T("settings.nav.advanced"), AdvancedPage);
+        AddPage(SettingsPage.Home, HomePage);
+        AddPage(SettingsPage.Services, ServicesPage);
+        AddPage(SettingsPage.Tray, TrayPage);
+        AddPage(SettingsPage.Widget, WidgetPage);
+        AddPage(SettingsPage.Appearance, AppearancePage);
+        AddPage(SettingsPage.Alerts, AlertsPage);
+        AddPage(SettingsPage.Updates, UpdatesPage);
         ShowNav(_nav[0].Item);
 
         KeyDown += (_, e) => { if (e.KeyCode == Keys.Escape) { DialogResult = DialogResult.Cancel; Close(); } };
@@ -100,14 +110,28 @@ public sealed partial class SettingsWindow : Form
     }
 
     /// <summary>Abre direto numa página (pelo índice da barra lateral) — usado na renderização de prova.</summary>
-    internal void ShowPage(int index) => ShowNav(_nav[Math.Clamp(index, 0, _nav.Count - 1)].Item);
+    /// <remarks>O índice depois do último item da barra lateral abre a página "Avançado", que não tem item próprio.</remarks>
+    internal void ShowPage(int index)
+    {
+        if (index >= _nav.Count) OpenAdvanced();
+        else ShowNav(_nav[Math.Max(0, index)].Item);
+    }
 
-    internal int PageCount => _nav.Count;
+    /// <summary>Itens da barra lateral mais a página "Avançado", aberta por uma linha em Atualizações.</summary>
+    internal int PageCount => _nav.Count + 1;
+
+    /// <summary>A barra lateral está recolhida (só ícones)?</summary>
+    internal bool SidebarCollapsed => _sidebarState.Collapsed;
+
+    /// <summary>Recolhe ou expande a barra lateral — o mesmo que o botão no alto da área de conteúdo.</summary>
+    internal void ToggleSidebar() => ApplySidebar(_sidebarState.Toggle());
 
     /// <summary>O conteúdo inteiro da página aberta, além do que cabe na janela — para a prova visual.</summary>
-    internal Control? CurrentContent => _current is not null && _built.TryGetValue(_current, out var page) && page.Controls.Count > 0
-        ? page.Controls[0]
-        : null;
+    internal Control? CurrentContent => _advancedPage is { Visible: true } advanced
+        ? (advanced.Controls.Count > 0 ? advanced.Controls[0] : null)
+        : _current is not null && _built.TryGetValue(_current, out var page) && page.Controls.Count > 0
+            ? page.Controls[0]
+            : null;
 
     // ------------------------------------------------------------------ moldura
 
@@ -138,7 +162,7 @@ public sealed partial class SettingsWindow : Form
         };
         _sidebar.Controls.Add(_navList);
 
-        var footer = new Label
+        _footer = new Label
         {
             Dock = DockStyle.Bottom,
             AutoSize = false,
@@ -149,15 +173,15 @@ public sealed partial class SettingsWindow : Form
             TextAlign = rtl ? ContentAlignment.BottomRight : ContentAlignment.BottomLeft,
             Padding = new Padding(10, 0, 10, 4),
         };
-        _sidebar.Controls.Add(footer);
+        _sidebar.Controls.Add(_footer);
 
-        var brand = new BrandMark(_theme)
+        _brand = new BrandMark(_theme)
         {
             Dock = DockStyle.Top,
             Height = Shapes.Scale(this, 56),
             Font = SettingsTheme.UiFont(15f, FontStyle.Bold),
         };
-        _sidebar.Controls.Add(brand);
+        _sidebar.Controls.Add(_brand);
 
         var buttons = new FlowLayoutPanel
         {
@@ -182,16 +206,76 @@ public sealed partial class SettingsWindow : Form
 
         _content.Dock = DockStyle.Fill;
         _content.BackColor = _theme.Window;
-        _content.Padding = new Padding(28, 22, 28, 8);
+        _content.Padding = new Padding(28, 10, 28, 8);
+
+        // Dica das páginas e do "?": desenhada com as cores da janela e quebrando linha, porque o
+        // balão padrão do Windows não quebra textos longos nem segue o tema escuro.
+        var tipFont = SettingsTheme.UiFont(9f);
+        _tipFont = tipFont;
+        _tips.OwnerDraw = true;
+        _tips.InitialDelay = 250;
+        _tips.AutoPopDelay = 20000;
+        _tips.Popup += (_, e) =>
+        {
+            var text = e.AssociatedControl is null ? "" : _tips.GetToolTip(e.AssociatedControl);
+            var pad = Shapes.Scale(this, 8);
+            var size = TextRenderer.MeasureText(text, tipFont, new Size(Shapes.Scale(this, 340), 0), TipFlags());
+            e.ToolTipSize = new Size(size.Width + pad * 2, size.Height + pad * 2);
+        };
+        _tips.Draw += (_, e) =>
+        {
+            using (var back = new SolidBrush(_theme.Surface)) e.Graphics.FillRectangle(back, e.Bounds);
+            using (var pen = new Pen(_theme.Border)) e.Graphics.DrawRectangle(pen, 0, 0, e.Bounds.Width - 1, e.Bounds.Height - 1);
+            var pad = Shapes.Scale(this, 8);
+            TextRenderer.DrawText(e.Graphics, e.ToolTipText, tipFont, Rectangle.Inflate(e.Bounds, -pad, -pad), _theme.Text, TipFlags());
+        };
+
+        // Botão que recolhe a barra lateral, no alto da área de conteúdo (do lado da barra).
+        _toggleSidebar = new IconButton(_theme, "\uE700", Loc.T("settings.sidebar.collapse"))
+        {
+            Dock = rtl ? DockStyle.Right : DockStyle.Left,
+            Width = Shapes.Scale(this, 40),
+        };
+        _toggleSidebar.Click += (_, _) => ToggleSidebar();
+        _tips.SetToolTip(_toggleSidebar, Loc.T("settings.sidebar.collapse"));
+        _topBar.Dock = DockStyle.Top;
+        _topBar.Height = Shapes.Scale(this, 34);
+        _topBar.BackColor = _theme.Window;
+        _topBar.Controls.Add(_toggleSidebar);
+
+        _pageHost.Dock = DockStyle.Fill;
+        _pageHost.BackColor = _theme.Window;
+        _content.Controls.Add(_pageHost);
+        _content.Controls.Add(_topBar);
 
         Controls.Add(_content);
         Controls.Add(buttons);
         Controls.Add(_sidebar);
     }
 
-    private void AddPage(string glyph, string title, Func<Control> build)
+    private TextFormatFlags TipFlags()
     {
-        var item = new NavItem(_theme, glyph, title)
+        var flags = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix;
+        if (SettingsTheme.RightToLeft) flags |= TextFormatFlags.RightToLeft | TextFormatFlags.Right;
+        return flags;
+    }
+
+    private static string PageTitle(SettingsPage page) => page switch
+    {
+        SettingsPage.Home => Loc.T("settings.nav.home"),
+        SettingsPage.Services => Loc.T("settings.nav.services"),
+        SettingsPage.Tray => Loc.T("settings.nav.tray"),
+        SettingsPage.Widget => Loc.T("settings.nav.widget"),
+        SettingsPage.Appearance => Loc.T("settings.nav.appearance"),
+        SettingsPage.Alerts => Loc.T("settings.nav.alerts"),
+        SettingsPage.Updates => Loc.T("settings.nav.updates"),
+        _ => Loc.T("settings.nav.advanced"),
+    };
+
+    private void AddPage(SettingsPage page, Func<Control> build)
+    {
+        var title = PageTitle(page);
+        var item = new NavItem(_theme, SettingsNavModel.Glyph(page), title, SettingsNavModel.Accent(page))
         {
             Font = SettingsTheme.UiFont(9.75f),
             Dock = DockStyle.None,
@@ -200,14 +284,43 @@ public sealed partial class SettingsWindow : Form
         };
         item.Click += (_, _) => ShowNav(item);
         _nav.Add((item, build));
+        _navPages.Add(page);
         _navList.Controls.Add(item);
+    }
+
+    /// <summary>O item da barra lateral de uma página.</summary>
+    private NavItem NavFor(SettingsPage page) => _nav[Math.Max(0, _navPages.IndexOf(SettingsNavModel.Parent(page)))].Item;
+
+    private void ApplySidebar(bool collapsed)
+    {
+        _sidebar.Width = Shapes.Scale(this, SettingsNavModel.SidebarWidth(collapsed));
+        _sidebar.Padding = collapsed ? new Padding(6, 10, 6, 10) : new Padding(8, 10, 8, 10);
+        if (_brand is not null) _brand.Collapsed = collapsed;
+        if (_footer is not null) _footer.Visible = !collapsed;
+        foreach (var (item, _) in _nav)
+        {
+            item.Collapsed = collapsed;
+            // Recolhida, o nome da página só aparece na dica.
+            _tips.SetToolTip(item, collapsed ? item.Text : "");
+        }
+
+        _navList.PerformLayout();
+        foreach (Control item in _navList.Controls) item.Width = Math.Max(1, _navList.ClientSize.Width - item.Margin.Horizontal);
+
+        if (_toggleSidebar is not null)
+        {
+            var name = Loc.T(collapsed ? "settings.sidebar.expand" : "settings.sidebar.collapse");
+            _toggleSidebar.AccessibleName = name;
+            _tips.SetToolTip(_toggleSidebar, name);
+        }
     }
 
     private void ShowNav(NavItem item)
     {
-        if (_current == item) return;
+        if (_current == item && _advancedPage is not { Visible: true }) return;
         foreach (var (nav, _) in _nav) nav.Selected = nav == item;
         _current = item;
+        if (_advancedPage is not null) _advancedPage.Visible = false;
 
         if (!_built.TryGetValue(item, out var page))
         {
@@ -215,10 +328,44 @@ public sealed partial class SettingsWindow : Form
             page.Dock = DockStyle.Fill;
             page.Visible = false;
             _built[item] = page;
-            _content.Controls.Add(page);
+            _pageHost.Controls.Add(page);
         }
 
         foreach (var other in _built.Values) other.Visible = other == page;
+    }
+
+    /// <summary>
+    /// Abre a página "Avançado". Ela não tem item na barra lateral: o item de Atualizações segue
+    /// marcado, e a própria página traz um "Voltar".
+    /// </summary>
+    private void OpenAdvanced()
+    {
+        if (_advancedPage is null)
+        {
+            _advancedPage = AdvancedPage();
+            _advancedPage.Dock = DockStyle.Fill;
+            _pageHost.Controls.Add(_advancedPage);
+        }
+
+        var parent = NavFor(SettingsPage.Advanced);
+        foreach (var (nav, _) in _nav) nav.Selected = nav == parent;
+        _current = parent;
+        foreach (var other in _built.Values) other.Visible = false;
+        _advancedPage.Visible = true;
+    }
+
+    /// <summary>Volta da página "Avançado" para a página de onde veio (Atualizações).</summary>
+    private void CloseAdvanced() => ShowNav(NavFor(SettingsPage.Advanced));
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _tips.Dispose();
+            _tipFont?.Dispose();
+        }
+
+        base.Dispose(disposing);
     }
 
     // ------------------------------------------------------------------ salvar
@@ -343,22 +490,38 @@ public sealed partial class SettingsWindow : Form
         stack.PerformLayout();
     }
 
-    /// <summary>Seção em cartão, com título opcional; devolve a grade onde entram as linhas.</summary>
-    private TableLayoutPanel Section(FlowLayoutPanel stack, string? title, string? hint = null)
+    /// <summary>
+    /// Seção em cartão, com o título pequeno em negrito acima dele. A dica da seção vira um "?" ao
+    /// lado do título; <paramref name="keepHint"/> a mantém visível (avisos). Sem título, a dica
+    /// não teria onde ficar e aparece dentro do cartão.
+    /// </summary>
+    private TableLayoutPanel Section(FlowLayoutPanel stack, string? title, string? hint = null, bool keepHint = false)
     {
+        var hintInCard = hint is not null && (keepHint || title is null);
         if (title is not null)
         {
-            stack.Controls.Add(new Label
+            var header = new FlowLayoutPanel
+            {
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                BackColor = _theme.Window,
+                Margin = new Padding(0, 14, 0, 6),
+            };
+            header.Controls.Add(new Label
             {
                 Text = title,
                 AutoSize = true,
-                Font = SettingsTheme.UiFont(10.5f, FontStyle.Bold),
-                ForeColor = _theme.Text,
-                Margin = new Padding(0, 14, 0, 6),
+                Font = SettingsTheme.UiFont(10f, FontStyle.Bold),
+                ForeColor = _theme.SubText,
+                Margin = Padding.Empty,
             });
+            if (hint is not null && !hintInCard) header.Controls.Add(Help(hint));
+            stack.Controls.Add(header);
         }
 
-        var card = new CardPanel(_theme) { Margin = new Padding(0, 0, 0, 4) };
+        var card = new CardPanel(_theme) { Margin = new Padding(0, title is null ? 10 : 0, 0, 4) };
         var grid = new TableLayoutPanel
         {
             ColumnCount = 2,
@@ -373,15 +536,35 @@ public sealed partial class SettingsWindow : Form
         card.Controls.Add(grid);
         FitHeight(card, grid);
 
-        if (hint is not null)
+        if (hintInCard)
         {
-            var label = HintLabel(hint, 4);
+            var label = HintLabel(hint!, 4);
             grid.Controls.Add(label);
             grid.SetColumnSpan(label, 2);
         }
 
         stack.Controls.Add(card);
         return grid;
+    }
+
+    /// <summary>O "?" de ajuda: o texto aparece na dica ao passar o mouse ou ao focar com o teclado.</summary>
+    private HelpGlyph Help(string text)
+    {
+        var size = Shapes.Scale(this, 18);
+        var glyph = new HelpGlyph(_theme, text) { Size = new Size(size, size) };
+        _tips.SetToolTip(glyph, text);
+        glyph.GotFocus += (_, _) => _tips.Show(text, glyph, 0, glyph.Height + 2, 15000);
+        glyph.LostFocus += (_, _) => _tips.Hide(glyph);
+        return glyph;
+    }
+
+    /// <summary>Linha fina entre duas linhas de um cartão.</summary>
+    private void Separator(TableLayoutPanel grid)
+    {
+        var line = new Panel { Height = 1, Dock = DockStyle.Fill, BackColor = _theme.Border, Margin = Padding.Empty };
+        grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        grid.Controls.Add(line);
+        grid.SetColumnSpan(line, 2);
     }
 
     /// <summary>
@@ -395,9 +578,16 @@ public sealed partial class SettingsWindow : Form
         Fit();
     }
 
-    /// <summary>Linha "rótulo e descrição à esquerda, controle à direita", no estilo do Windows 11.</summary>
-    private void Row(TableLayoutPanel grid, string label, Control control, string? description = null)
+    /// <summary>
+    /// Linha "rótulo à esquerda, controle à direita", com uma linha fina separando da anterior. A
+    /// descrição vira um "?" ao lado do rótulo; <paramref name="visibleDescription"/> a deixa
+    /// escrita embaixo (avisos).
+    /// </summary>
+    private void Row(TableLayoutPanel grid, string label, Control control, string? description = null, bool visibleDescription = false)
     {
+        if (grid.Tag as string == "row") Separator(grid);
+        grid.Tag = "row";
+
         var text = new FlowLayoutPanel
         {
             FlowDirection = FlowDirection.TopDown,
@@ -405,11 +595,22 @@ public sealed partial class SettingsWindow : Form
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             BackColor = _theme.Surface,
-            Margin = new Padding(0, 6, 12, 6),
+            Margin = new Padding(0, 8, 12, 8),
             Dock = DockStyle.Fill,
         };
-        text.Controls.Add(new Label { Text = label, AutoSize = true, ForeColor = _theme.Text, Margin = Padding.Empty });
-        if (description is not null)
+        var line = new FlowLayoutPanel
+        {
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            BackColor = _theme.Surface,
+            Margin = Padding.Empty,
+        };
+        line.Controls.Add(new Label { Text = label, AutoSize = true, ForeColor = _theme.Text, Margin = Padding.Empty });
+        if (description is not null && !visibleDescription) line.Controls.Add(Help(description));
+        text.Controls.Add(line);
+        if (description is not null && visibleDescription)
         {
             var desc = new Label
             {
@@ -425,7 +626,7 @@ public sealed partial class SettingsWindow : Form
 
         Label(control, label, description);
         control.Anchor = SettingsTheme.RightToLeft ? AnchorStyles.Left : AnchorStyles.Right;
-        control.Margin = new Padding(6, 6, 0, 6);
+        control.Margin = new Padding(6, 8, 0, 8);
         grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         grid.Controls.Add(text);
         grid.Controls.Add(control);
@@ -506,6 +707,7 @@ public sealed partial class SettingsWindow : Form
     /// <summary>Controle ocupando a linha inteira da seção (listas, prévia).</summary>
     private static void Wide(TableLayoutPanel grid, Control control)
     {
+        grid.Tag = null;
         control.Dock = DockStyle.Fill;
         grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         grid.Controls.Add(control);
@@ -552,6 +754,17 @@ public sealed partial class SettingsWindow : Form
         combo.SelectedIndex = Math.Max(0, index);
         _commit.Add(() => commit(options[Math.Max(0, combo.SelectedIndex)].Value));
         return combo;
+    }
+
+    /// <summary>Escolha por miniaturas: faz o papel de <see cref="Choice"/>, com a mesma interface.</summary>
+    private TilePicker Tiles(IReadOnlyList<(string Value, string Label, TileArt Art)> options, string current, Action<string> commit)
+    {
+        var picker = new TilePicker(_theme) { Font = Font };
+        foreach (var (_, label, art) in options) picker.Add(label, art);
+        var index = options.ToList().FindIndex(o => o.Value.Equals(current, StringComparison.OrdinalIgnoreCase));
+        picker.SelectedIndex = Math.Max(0, index);
+        _commit.Add(() => commit(options[Math.Max(0, picker.SelectedIndex)].Value));
+        return picker;
     }
 
     private TextBox TextInput(string value, Action<string> commit, int width = 260)

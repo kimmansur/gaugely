@@ -49,6 +49,7 @@ internal static class SettingsRender
             form.Show();
             Pump();
 
+            // PageCount inclui a página "Avançado", que só abre por uma linha em Atualizações.
             for (var page = 0; page < form.PageCount; page++)
             {
                 form.ShowPage(page);
@@ -74,6 +75,21 @@ internal static class SettingsRender
                     full.Save(Path.Combine(directory, $"{language}-{page}-pagina.png"));
                     written++;
                 }
+            }
+
+            // Barra lateral recolhida (só ícones), na primeira página.
+            form.ShowPage(0);
+            form.ToggleSidebar();
+            Pump();
+            using (var window = new Bitmap(form.Width, form.Height))
+            {
+                form.DrawToBitmap(window, new Rectangle(Point.Empty, form.Size));
+                var origin = form.PointToScreen(Point.Empty);
+                var client = new Rectangle(origin.X - form.Left, origin.Y - form.Top, form.ClientSize.Width, form.ClientSize.Height);
+                client.Intersect(new Rectangle(Point.Empty, window.Size));
+                using var cropped = window.Clone(client, window.PixelFormat);
+                cropped.Save(Path.Combine(directory, $"{language}-recolhida-janela.png"));
+                written++;
             }
 
             form.Close();
