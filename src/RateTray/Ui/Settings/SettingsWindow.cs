@@ -495,15 +495,6 @@ public sealed partial class SettingsWindow : Form
                 foreach (var title in header.Controls.OfType<Label>())
                     title.MaximumSize = new Size(Math.Max(Shapes.Scale(this, 40), width - stack.Padding.Horizontal - header.Margin.Horizontal - others - title.Margin.Horizontal), 0);
             }
-
-            // Aqui a grade já tem a largura final da página: a partir daqui ela mede os rótulos em
-            // qualquer largura, mesmo abaixo do limiar que protege a largura provisória.
-            if (child is CardPanel card)
-                foreach (var grid in card.Controls.OfType<TableLayoutPanel>())
-                {
-                    _textsReady.Add(grid);
-                    if (_rowTexts.TryGetValue(grid, out var rows)) FitTexts(grid, rows);
-                }
         }
 
         stack.PerformLayout();
@@ -687,9 +678,10 @@ public sealed partial class SettingsWindow : Form
     private void FitTexts(TableLayoutPanel grid, List<(Control Text, Label Caption, Label? Description)> rows)
     {
         // Antes de a grade ganhar a largura da página (ainda com o tamanho padrão), qualquer limite
-        // espreme os rótulos e a linha fica com essa altura. A grade fica "pronta" quando FitWidth
-        // lhe dá a largura final da página (qualquer que seja, mesmo estreita) ou, fora de uma
-        // página, quando passa do limiar; dali em diante, toda mudança mede de novo.
+        // espreme os rótulos e a linha fica com essa altura (provado nos prints: a página recebe
+        // larguras provisórias antes da final). A primeira medida espera o limiar; dali em diante,
+        // toda mudança mede de novo, mesmo estreitando abaixo dele. A janela tem largura mínima
+        // (860 px, só reduzida em tela menor que isso), então a grade final passa do limiar.
         if (grid.ClientSize.Width <= 0) return;
         if (!_textsReady.Contains(grid))
         {
@@ -713,25 +705,11 @@ public sealed partial class SettingsWindow : Form
             var captionRoom = Math.Max(minimum, room - help);
             var natural = TextRenderer.MeasureText(caption.Text, caption.Font).Width + caption.Padding.Horizontal;
             var captionMax = natural > captionRoom ? new Size(captionRoom, 0) : Size.Empty;
-            var changed = Limit(caption, captionMax);
-            if (description is not null)
-                changed |= Limit(description, new Size(Math.Max(minimum, Math.Min(Shapes.Scale(this, 520), room - description.Margin.Horizontal)), 0));
-            if (!changed) continue;
-            // Afrouxar MaximumSize não faz o rótulo AutoSize voltar a uma linha sozinho: a linha e a
-            // grade ficavam com a altura da medida mais estreita. Refaz de dentro para fora.
-            caption.Parent?.PerformLayout();
-            text.PerformLayout();
-            grid.PerformLayout();
+            if (caption.MaximumSize != captionMax) caption.MaximumSize = captionMax;
+            if (description is null) continue;
+            var descMax = new Size(Math.Max(minimum, Math.Min(Shapes.Scale(this, 520), room - description.Margin.Horizontal)), 0);
+            if (description.MaximumSize != descMax) description.MaximumSize = descMax;
         }
-    }
-
-    /// <summary>Aplica o limite e recalcula o tamanho do rótulo já com ele (vale para encolher e crescer).</summary>
-    private static bool Limit(Label label, Size max)
-    {
-        if (label.MaximumSize == max) return false;
-        label.MaximumSize = max;
-        label.Size = label.GetPreferredSize(new Size(max.Width > 0 ? max.Width : int.MaxValue, 0));
-        return true;
     }
 
     /// <summary>
