@@ -7,6 +7,15 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- Notch mode, "Compact mode" (`widget.compacto`, off by default): the widget collapses into a thin
+  black pill on its edge and opens only when the mouse rests on the pill for a configurable delay
+  (`widget.compactoAtrasoMs`, 500-1000 ms, 700 by default). Passing over it quickly does not open it.
+  It closes about 0.4 s after the mouse leaves, and never while the context menu, the hover card or
+  the details panel is open. With "Reserve the edge" on, only the pill's thickness is reserved: the
+  open widget floats over windows, and opening or closing it never changes the reservation.
+  Clicking the pill opens it at once. Settings -> Widget, 11 languages.
+
 ## [0.9.5] - 2026-11-07
 
 ### Changed
