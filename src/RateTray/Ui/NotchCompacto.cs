@@ -179,8 +179,35 @@ internal sealed class VigiaCartao
 /// <summary>Fork: a geometria do modo compacto, pura, para toda borda ser testável.</summary>
 internal static class CompactoMath
 {
-    public const double EspessuraPilula = 7;    // px a 96 dpi, antes da escala da faixa
-    public const double ComprimentoPilula = 44;
+    // px a 96 dpi, antes da escala da faixa. Grossa o bastante para o logo caber e a pílula ser vista
+    // sobre fundo escuro (a 0.9.6 tinha 7 × 44, preta e sem contorno: sumia na barra de tarefas).
+    public const double EspessuraPilula = 18;
+    public const double ComprimentoPilula = 72;
+    public const double LogoPilulaFolga = 3;    // de cada lado do logo, na espessura
+    public const double LogoPilulaMinimo = 12;  // px a 96 dpi: abaixo disso o logo não se reconhece
+
+    /// <summary>
+    /// Escala da pílula: a da faixa, mas nunca abaixo da nominal. Na escala mínima (0,6) a pílula
+    /// teria 11 px e o logo 7 px — ilegível, e a pílula deixa de servir para ser achada.
+    /// </summary>
+    public static double EscalaPilula(double escalaFaixa) => Math.Max(1.0, escalaFaixa);
+
+    /// <summary>Medida da pílula em px de tela: valor a 96 dpi × <see cref="EscalaPilula"/> × dpi.</summary>
+    public static int PxPilula(double valor, double escalaFaixa, int dpi) =>
+        (int)Math.Round(valor * EscalaPilula(escalaFaixa) * (dpi / 96.0));
+
+    /// <summary>Lado do logo dentro da pílula de <paramref name="espessura"/> px, com a folga dos dois lados.</summary>
+    public static int LadoLogo(int espessura, int folga) => Math.Max(0, espessura - 2 * folga);
+
+    /// <summary>Logo mínimo em px de tela, arredondado para cima: 12 px a 96 dpi, 15 a 120.</summary>
+    public static int LogoMinimoPx(int dpi) => (int)Math.Ceiling(LogoPilulaMinimo * dpi / 96.0);
+
+    /// <summary>
+    /// Folga de cada lado do logo: a nominal escalada, mas encolhida quando o arredondamento da
+    /// espessura e da folga roubaria o logo mínimo (120 dpi, escala 0,6: 22 px − 2 × 4 = 14 < 15).
+    /// </summary>
+    public static int FolgaLogo(int espessura, double escalaFaixa, int dpi) =>
+        Math.Max(0, Math.Min(PxPilula(LogoPilulaFolga, escalaFaixa, dpi), (espessura - LogoMinimoPx(dpi)) / 2));
 
     /// <summary>
     /// A pílula: centrada ao longo da borda no mesmo lugar da faixa aberta, encostada na mesma borda,
