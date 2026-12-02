@@ -71,6 +71,15 @@ public sealed class WidgetForm : Form
     // Fork: no modo Notch, a faixa pode reservar a borda como AppBar (ReservarEspaco).
     private readonly AppBar _appBar = new();
 
+    // Fork: modo compacto. A janela é uma só; abrir e fechar trocam só o retângulo e o recorte entre a
+    // pílula e a faixa aberta — a reserva da borda (AppBar) nunca é tocada por essa troca.
+    private readonly CompactoMaquina _compacto = new();
+    private readonly System.Windows.Forms.Timer _compactoTimer = new() { Interval = 50 };
+    private Rectangle _faixaAberta;
+    private Rectangle _pilula;
+    private bool _trocandoCompacto;
+    private static readonly Color PilulaCor = Color.Black;
+
     public WidgetForm(AppConfig config, Palette palette)
     {
         _config = config;
@@ -98,6 +107,7 @@ public sealed class WidgetForm : Form
             Invalidate();
             HoverChanged?.Invoke(this, new WidgetHoverEventArgs { Group = null });
         };
+        _compactoTimer.Tick += (_, _) => TickCompacto();
         // Fork: fim do resfriamento da reserva com pedido adiado — uma reconciliação com o shell.
         _appBar.Reconciliar += () =>
         {
@@ -112,6 +122,9 @@ public sealed class WidgetForm : Form
 
     /// <summary>Fork: o anel sob o mouse mudou — o app decide se mostra ou esconde o cartão rico.</summary>
     public event EventHandler<WidgetHoverEventArgs>? HoverChanged;
+
+    /// <summary>Fork: o app diz se há algo que prende a faixa aberta (cartão do hover, painel de detalhes).</summary>
+    public Func<bool>? ManterAberta { get; set; }
 
     protected override bool ShowWithoutActivation => true;
 
@@ -136,6 +149,11 @@ public sealed class WidgetForm : Form
     private int Px(double value) => (int)Math.Round(value * _config.Widget.Scale * (_dpi / 96.0));
 
     private bool IsNotch => _config.Widget.Modo == ModoApresentacao.Notch;
+
+    private bool CompactoAtivo => IsNotch && _config.Widget.Compacto;
+
+    /// <summary>A janela está hoje na forma de pílula preta.</summary>
+    private bool EmPilula => CompactoAtivo && _compacto.EmPilula;
 
     /// <summary>Troca os serviços exibidos e recalcula a altura.</summary>
     public void Apply(IReadOnlyList<WidgetGroup> groups)
@@ -183,7 +201,7 @@ public sealed class WidgetForm : Form
         // Fork: Item 7 - pula relayout se a assinatura (orientação, escala, canto, monitor, dpi e número de grupos) não mudou
         // Área útil e tema também entram: resolução, barra de tarefas ou tema claro/escuro mudam
         // posição e cor sem mexer em nenhuma configuração da faixa.
-        var sig = $"{_config.Widget.OrientacaoEfetiva}|{_config.Widget.Scale}|{_config.Widget.Corner}|{_config.Widget.Monitor}|{dpi}|{_groups.Count}|{area}|{Dark}|{_config.Widget.Modo}|{_config.Widget.Borda}|{_config.Widget.FracaoBorda:F4}|{_config.Widget.MostrarAlca}|{_config.Widget.Dial}|{_config.Widget.ReservarEspaco}|{_config.Widget.ReservaModo}";
+        var sig = $"{_config.Widget.OrientacaoEfetiva}|{_config.Widget.Scale}|{_config.Widget.Corner}|{_config.Widget.Monitor}|{dpi}|{_groups.Count}|{area}|{Dark}|{_config.Widget.Modo}|{_config.Widget.Borda}|{_config.Widget.FracaoBorda:F4}|{_config.Widget.MostrarAlca}|{_config.Widget.Dial}|{_config.Widget.ReservarEspaco}|{_config.Widget.ReservaModo}|{_config.Widget.Compacto}";
         if (sig == _layoutSignature) return;
         _layoutSignature = sig;
 
@@ -222,7 +240,9 @@ public sealed class WidgetForm : Form
             // layout: a faixa vai para a área útil relida do Windows (o cache ainda pode descontar a
             // reserva antiga), cujo limite já exclui a barra de tarefas na mesma borda.
             var noCanto = AppBarMath.NoCanto(_config.Widget.FracaoBorda);
-            var espessura = AppBarMath.EspessuraReserva(_config.Widget.ReservaModo, noCanto, AppBarMath.Thickness(layout.WidgetBounds, _config.Widget.Borda));
+            // Compacto: a reserva é a da pílula, não a da faixa aberta (que flutua por cima).
+            var espessuraFaixa = CompactoMath.EspessuraReservada(CompactoAtivo, AppBarMath.Thickness(layout.WidgetBounds, _config.Widget.Borda), Px(CompactoMath.EspessuraPilula));
+            var espessura = AppBarMath.EspessuraReserva(_config.Widget.ReservaModo, noCanto, espessuraFaixa);
             if (opcaoReserva && _appBar.Reserve(Handle, _config.Widget.Borda, screen.Bounds, espessura) is { } reservado)
             {
                 var fresca = AppBarMath.Degenerada(reservado) ? AppBar.AreaUtilAgora(screen.Bounds) : null;
@@ -234,12 +254,10 @@ public sealed class WidgetForm : Form
                 _appBar.Remove();   // opção desligada ou shell recusou o registro: sem tela cheia, topmost
             }
 
-            Bounds = layout.WidgetBounds;
-
-            using var contorno = NotchShape(new Rectangle(0, 0, layout.WidgetBounds.Width, layout.WidgetBounds.Height), Px(Corner), _config.Widget.Borda);
-            var antigo = Region;
-            Region = new Region(contorno);
-            antigo?.Dispose();
+            _faixaAberta = layout.WidgetBounds;
+            _pilula = CompactoMath.Pilula(_faixaAberta, _config.Widget.Borda, Px(CompactoMath.EspessuraPilula), Px(CompactoMath.ComprimentoPilula));
+            if (!CompactoAtivo) { _compacto.Reiniciar(); _compactoTimer.Stop(); }
+            AplicarGeometria();
         }
         else
         {
@@ -251,6 +269,61 @@ public sealed class WidgetForm : Form
             Region = new Region(contorno);
             antigo?.Dispose();
         }
+    }
+
+    /// <summary>
+    /// Fork: põe a janela na forma de agora — pílula ou faixa aberta. Não passa pela AppBar: a reserva
+    /// já foi decidida no relayout, e o shell não precisa saber de cada abrir e fechar.
+    /// </summary>
+    private void AplicarGeometria(bool transicao = false)
+    {
+        var pilula = EmPilula;
+        var alvo = pilula ? _pilula : _faixaAberta;
+        var raio = Math.Max(1, Math.Min(alvo.Width, alvo.Height) / 2);
+        _trocandoCompacto = transicao;
+        try
+        {
+            using var contorno = pilula
+                ? Rounded(CompactoMath.ContornoLocal(alvo.Size, _config.Widget.Borda, raio), raio)
+                : NotchShape(new Rectangle(0, 0, alvo.Width, alvo.Height), Px(Corner), _config.Widget.Borda);
+            if (Bounds != alvo) Bounds = alvo;
+            var antigo = Region;
+            Region = new Region(contorno);
+            antigo?.Dispose();
+        }
+        finally { _trocandoCompacto = false; }
+
+        if (pilula && _hovered >= 0)
+        {
+            _hovered = -1;
+            HoverChanged?.Invoke(this, new WidgetHoverEventArgs { Group = null });
+        }
+        Invalidate();
+    }
+
+    /// <summary>
+    /// Fork: lê o cursor, passa à máquina e aplica a troca. O timer só roda fora do estado recolhido;
+    /// quem o liga é o mouse entrando na pílula.
+    /// </summary>
+    private void TickCompacto()
+    {
+        if (!CompactoAtivo || !IsHandleCreated || IsDisposed) { _compactoTimer.Stop(); return; }
+
+        var cursor = MousePosition;
+        var alvo = Bounds.Contains(cursor) ? AlvoCursor.Dentro : AlvoCursor.Fora;
+        var segura = _dragging || ContextMenuStrip is { Visible: true } || ManterAberta?.Invoke() == true;
+        _compacto.AtrasoAbrirMs = _config.Widget.CompactoAtrasoMs;
+        _compacto.ToleranciaPx = Math.Max(2, Px(3));
+        if (_compacto.Atualizar(alvo, cursor, segura, Environment.TickCount64)) AplicarGeometria(transicao: true);
+
+        if (_compacto.Estado == EstadoCompacto.Recolhido) _compactoTimer.Stop();
+        else if (!_compactoTimer.Enabled) _compactoTimer.Start();
+    }
+
+    protected override void OnMouseEnter(EventArgs e)
+    {
+        base.OnMouseEnter(e);
+        if (CompactoAtivo) TickCompacto();
     }
 
     internal static (Rectangle WidgetBounds, Rectangle[] RowBounds) CalculateLayout(
@@ -470,6 +543,13 @@ public sealed class WidgetForm : Form
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
 
+        if (EmPilula)
+        {
+            using var preto = new SolidBrush(PilulaCor);
+            g.FillRectangle(preto, ClientRectangle);   // o Region já deu o contorno de pílula
+            return;
+        }
+
         using (var fundo = new SolidBrush(Background))
             g.FillRectangle(fundo, ClientRectangle);
 
@@ -644,6 +724,7 @@ public sealed class WidgetForm : Form
 
     private int RowAt(Point p)
     {
+        if (EmPilula) return -1;
         for (var i = 0; i < _groups.Count; i++)
             if (RowBounds(i).Contains(p)) return i;
         return -1;
@@ -678,6 +759,7 @@ public sealed class WidgetForm : Form
     private void OnMouseDown(object? sender, MouseEventArgs e)
     {
         if (e.Button != MouseButtons.Left) return;
+        if (EmPilula) return;   // a pílula não arrasta; o clique abre (OnMouseUp)
         _dragging = true;
         _arrastou = false;
         _dragScreenOrigin = PointToScreen(e.Location);
@@ -696,6 +778,7 @@ public sealed class WidgetForm : Form
 
     private void OnMouseMove(object? sender, MouseEventArgs e)
     {
+        if (EmPilula) { TickCompacto(); return; }
         if (_dragging && e.Button == MouseButtons.Left)
         {
             var tela = PointToScreen(e.Location);
@@ -738,6 +821,12 @@ public sealed class WidgetForm : Form
     private void OnMouseUp(object? sender, MouseEventArgs e)
     {
         if (e.Button != MouseButtons.Left) return;
+        if (EmPilula)
+        {
+            if (_compacto.AbrirJa()) AplicarGeometria(transicao: true);
+            TickCompacto();
+            return;
+        }
         // Houve arrasto se algum MouseMove passou do limiar, ou se o ponto de soltura, em tela, está
         // fora dele: soltar no mesmo ponto relativo da faixa depois de movê-la continua sendo arrasto,
         // e o snap (com a reavaliação do canto e da reserva no Relayout) sempre roda.
@@ -897,7 +986,8 @@ public sealed class WidgetForm : Form
         }
         else if (m.Msg == WmWindowPosChanged)
         {
-            _appBar.Notify(AppBar.AbmWindowPosChanged);
+            // Abrir e fechar o modo compacto só mexe na janela, não na reserva: o shell não é avisado.
+            if (!_trocandoCompacto) _appBar.Notify(AppBar.AbmWindowPosChanged);
         }
         else if (m.Msg == WmActivate)
         {
@@ -936,6 +1026,7 @@ public sealed class WidgetForm : Form
     {
         if (disposing)
         {
+            _compactoTimer.Dispose();
             _valueFont?.Dispose();
             Region?.Dispose();
             HideDragOverlay();

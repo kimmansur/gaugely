@@ -1328,6 +1328,7 @@ public sealed class TrayApp : ApplicationContext
         {
             _widget = new WidgetForm(_config, _palette) { ContextMenuStrip = _menu };
             _widget.Clicked += (_, _) => { HideTooltip(); ToggleDetails(); };   // Fork: clique = panorama, sem o cartão individual por cima
+            _widget.ManterAberta = () => _details is { Visible: true } || (_tooltipOwner == TooltipOwner.Widget && _tooltip is { Visible: true });   // Fork: compacto não recolhe com cartão/painel abertos
             _widget.HoverChanged += OnWidgetHover;  // Fork: cartão rico ao passar o mouse
             _widget.LayoutChanged += (_, _) =>
             {
