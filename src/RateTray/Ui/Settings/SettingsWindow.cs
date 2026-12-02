@@ -638,7 +638,7 @@ public sealed partial class SettingsWindow : Form
         grid.Controls.Add(text);
         grid.Controls.Add(control);
         FitControl(grid, control);
-        FitText(grid, text, caption, desc);
+        FitText(grid, control, text, caption, desc);
     }
 
     private readonly Dictionary<TableLayoutPanel, List<(Control Text, Label Caption, Label? Description)>> _rowTexts = [];
@@ -646,18 +646,22 @@ public sealed partial class SettingsWindow : Form
     /// <summary>
     /// Rótulo e descrição ficam com a largura real da coluna de texto, que é a linha menos a coluna
     /// de controles — e essa coluna tem a largura do controle mais largo da seção, não do da linha.
-    /// Medido depois de cada layout da grade (os controles já ajustados), quebrando em vez de
+    /// Medido quando a grade ou um controle muda de largura, quebrando em vez de
     /// crescer além da coluna (idioma longo, DPI alto, RTL). Sem Dock, segue centralizado na vertical.
     /// </summary>
-    private void FitText(TableLayoutPanel grid, Control text, Label caption, Label? description)
+    private void FitText(TableLayoutPanel grid, Control control, Control text, Label caption, Label? description)
     {
         if (!_rowTexts.TryGetValue(grid, out var rows))
         {
             rows = [];
             _rowTexts[grid] = rows;
-            grid.Layout += (_, _) => FitTexts(grid, rows);
+            grid.SizeChanged += (_, _) => FitTexts(grid, rows);
         }
 
+        // Fora do evento Layout: mudar MaximumSize dentro dele não refaz a altura das linhas, que
+        // ficavam com a altura da primeira medida (rótulos espremidos). Cada controle que muda de
+        // largura muda a coluna, então também dispara a medida.
+        control.SizeChanged += (_, _) => FitTexts(grid, rows);
         rows.Add((text, caption, description));
         FitTexts(grid, rows);
     }
