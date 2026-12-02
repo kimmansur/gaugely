@@ -124,6 +124,7 @@ public sealed class WidgetForm : Form
     public event EventHandler<WidgetHoverEventArgs>? HoverChanged;
 
     /// <summary>Fork: o app diz se há algo que prende a faixa aberta (cartão do hover, painel de detalhes).</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public Func<bool>? ManterAberta { get; set; }
 
     protected override bool ShowWithoutActivation => true;
