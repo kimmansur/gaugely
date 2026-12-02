@@ -84,6 +84,17 @@ internal sealed class CompactoMaquina
     /// <summary>Opção desligada ou recém-ligada: volta a recolhido, sem espera pendente.</summary>
     public void Reiniciar() => Estado = EstadoCompacto.Recolhido;
 
+    /// <summary>
+    /// Relayout com o modo de agora. Fora do compacto (opção desligada ou modo Flutuante) a máquina
+    /// volta a recolhido, para a volta ao compacto começar sempre na pílula e nunca numa faixa aberta
+    /// com o timer parado. Devolve se o timer pode continuar rodando.
+    /// </summary>
+    public bool Sincronizar(bool compactoAtivo)
+    {
+        if (!compactoAtivo) Reiniciar();
+        return compactoAtivo && Estado != EstadoCompacto.Recolhido;
+    }
+
     /// <summary>A janela está na forma de pílula (recolhida ou ainda esperando para abrir)?</summary>
     public bool EmPilula => Estado is EstadoCompacto.Recolhido or EstadoCompacto.Abrindo;
 
@@ -96,6 +107,68 @@ internal sealed class CompactoMaquina
 
     private bool Mexeu(Point cursor) =>
         Math.Abs(cursor.X - _ancora.X) > ToleranciaPx || Math.Abs(cursor.Y - _ancora.Y) > ToleranciaPx;
+}
+
+/// <summary>O que fazer ao soltar o botão esquerdo no modo compacto.</summary>
+internal enum SolturaCompacto
+{
+    /// <summary>Gesto comum da faixa aberta: clique (painel) ou fim de arrasto.</summary>
+    Normal,
+    /// <summary>Soltou na pílula: abre já.</summary>
+    AbrirPilula,
+    /// <summary>O gesto começou na pílula e a faixa abriu durante a pressão: a soltura é desse gesto, não um clique na faixa.</summary>
+    Consumir,
+}
+
+/// <summary>
+/// Fork: lembra onde a pressão do botão esquerdo começou. Se começou na pílula, a soltura pertence à
+/// pílula mesmo que a faixa tenha aberto sozinha (atraso do hover) no meio da pressão — senão a
+/// soltura viraria clique na faixa e abriria também o painel de detalhes.
+/// </summary>
+internal sealed class GestoPilula
+{
+    private bool _naPilula;
+
+    public void Pressionar(bool emPilula) => _naPilula = emPilula;
+
+    public void Cancelar() => _naPilula = false;
+
+    public SolturaCompacto Soltar(bool emPilulaAgora)
+    {
+        var comecouNaPilula = _naPilula;
+        _naPilula = false;
+        if (emPilulaAgora) return SolturaCompacto.AbrirPilula;
+        return comecouNaPilula ? SolturaCompacto.Consumir : SolturaCompacto.Normal;
+    }
+}
+
+/// <summary>
+/// Fork: quando esconder o cartão rico aberto pela faixa. Fora do compacto, igual ao de antes: sai da
+/// faixa e do cartão, esconde. No compacto, o cartão segura a faixa aberta; para o cursor poder ir da
+/// faixa ao cartão (atravessando o vão entre eles) sem a faixa recolher, sair da faixa não esconde o
+/// cartão na hora — só depois de <see cref="GracaMs"/> fora dos dois.
+/// </summary>
+internal sealed class VigiaCartao
+{
+    public const int GracaMs = 300;
+
+    private long? _foraDesde;
+
+    /// <summary>MouseLeave da faixa: esconder o cartão já?</summary>
+    public static bool EsconderAoSairDaFaixa(bool compacto) => !compacto;
+
+    /// <summary>Tique do vigia: <paramref name="dentro"/> = cursor na faixa ou no cartão.</summary>
+    public bool Esconder(bool compacto, bool dentro, long agoraMs)
+    {
+        if (dentro) { _foraDesde = null; return false; }
+        if (!compacto) { _foraDesde = null; return true; }
+        _foraDesde ??= agoraMs;
+        if (agoraMs - _foraDesde.Value < GracaMs) return false;
+        _foraDesde = null;
+        return true;
+    }
+
+    public void Reiniciar() => _foraDesde = null;
 }
 
 /// <summary>Fork: a geometria do modo compacto, pura, para toda borda ser testável.</summary>

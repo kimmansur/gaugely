@@ -248,10 +248,12 @@ public class ForkNotchCompactoTests
     [InlineData(BordaTela.Topo, ReservaModo.SoNoCanto, true)]
     [InlineData(BordaTela.Topo, ReservaModo.SoNoCanto, false)]
     [InlineData(BordaTela.Direita, ReservaModo.Sempre, false)]
-    public void Reserva_compacta_independe_de_abrir_e_fechar(BordaTela borda, ReservaModo modo, bool noCanto)
+    public void Pedido_de_reserva_compacto_e_o_mesmo_em_todo_ciclo(BordaTela borda, ReservaModo modo, bool noCanto)
     {
-        // O pedido ao shell sai só da espessura da pílula; abrir e fechar não entra na conta, então
-        // o retângulo é o mesmo em todos os estados da máquina e o SetPosGuarda nunca vê pedido novo.
+        // Prova só a CONTA: o pedido ao shell sai da espessura da pílula, sem entrada de estado da
+        // máquina, então é o mesmo retângulo em todo ciclo e o SetPosGuarda manda um único SETPOS.
+        // Que o caminho real de abrir/fechar nem chega à AppBar é o teste estrutural abaixo
+        // (Abrir_e_fechar_nao_passam_pela_reserva).
         var pedidos = new HashSet<Rectangle>();
         var guarda = new SetPosGuarda();
         var m = Nova(700);
@@ -321,5 +323,164 @@ internal static class CompactoMaquinaTestExt
     {
         m.ToleranciaPx = 3;
         return m;
+    }
+
+    // ------------------------------------------------------------ troca de modo (rodada 1 do Hermes)
+
+    [Fact]
+    public void Sair_do_compacto_com_a_faixa_aberta_volta_a_pilula()
+    {
+        // Notch compacto aberto → Flutuante (ou opção desligada) → Notch compacto: começa na pílula.
+        var m = Nova(700);
+        m.AbrirJa();
+        Assert.Equal(EstadoCompacto.Aberto, m.Estado);
+        Assert.False(m.Sincronizar(compactoAtivo: false));
+        Assert.Equal(EstadoCompacto.Recolhido, m.Estado);
+        Assert.False(m.Sincronizar(compactoAtivo: true));   // de volta: recolhida, timer pode parar
+        Assert.True(m.EmPilula);
+    }
+
+    [Theory]
+    [InlineData(EstadoCompacto.Abrindo)]
+    [InlineData(EstadoCompacto.Aberto)]
+    [InlineData(EstadoCompacto.Fechando)]
+    public void Relayout_no_compacto_mantem_o_estado_e_o_timer(EstadoCompacto estado)
+    {
+        var m = Nova(700);
+        Levar(m, estado);
+        Assert.True(m.Sincronizar(compactoAtivo: true));
+        Assert.Equal(estado, m.Estado);
+    }
+
+    [Theory]
+    [InlineData(EstadoCompacto.Abrindo)]
+    [InlineData(EstadoCompacto.Aberto)]
+    [InlineData(EstadoCompacto.Fechando)]
+    public void Qualquer_estado_fora_do_compacto_reinicia(EstadoCompacto estado)
+    {
+        var m = Nova(700);
+        Levar(m, estado);
+        Assert.False(m.Sincronizar(compactoAtivo: false));
+        Assert.Equal(EstadoCompacto.Recolhido, m.Estado);
+    }
+
+    private static void Levar(CompactoMaquina m, EstadoCompacto estado)
+    {
+        m.Atualizar(AlvoCursor.Dentro, P, false, 0);                       // Abrindo
+        if (estado == EstadoCompacto.Abrindo) { Assert.Equal(estado, m.Estado); return; }
+        m.Atualizar(AlvoCursor.Dentro, P, false, 700);                     // Aberto
+        if (estado == EstadoCompacto.Aberto) { Assert.Equal(estado, m.Estado); return; }
+        m.Atualizar(AlvoCursor.Fora, Longe, false, 800);                   // Fechando
+        Assert.Equal(estado, m.Estado);
+    }
+
+    // ------------------------------------------------------------ gesto na pílula
+
+    [Fact]
+    public void Clique_na_pilula_abre()
+    {
+        var g = new GestoPilula();
+        g.Pressionar(emPilula: true);
+        Assert.Equal(SolturaCompacto.AbrirPilula, g.Soltar(emPilulaAgora: true));
+    }
+
+    [Fact]
+    public void Pressao_que_comeca_na_pilula_e_atravessa_a_abertura_nao_vira_clique_na_faixa()
+    {
+        // Pressiona na pílula, segura até o atraso abrir a faixa, solta: sem painel de detalhes.
+        var g = new GestoPilula();
+        g.Pressionar(emPilula: true);
+        Assert.Equal(SolturaCompacto.Consumir, g.Soltar(emPilulaAgora: false));
+        // o gesto foi consumido: o próximo clique na faixa aberta é clique normal
+        g.Pressionar(emPilula: false);
+        Assert.Equal(SolturaCompacto.Normal, g.Soltar(emPilulaAgora: false));
+    }
+
+    [Fact]
+    public void Clique_na_faixa_aberta_continua_clique()
+    {
+        var g = new GestoPilula();
+        g.Pressionar(emPilula: false);
+        Assert.Equal(SolturaCompacto.Normal, g.Soltar(emPilulaAgora: false));
+    }
+
+    [Fact]
+    public void Cancelar_esquece_a_pressao_na_pilula()
+    {
+        var g = new GestoPilula();
+        g.Pressionar(emPilula: true);
+        g.Cancelar();   // opção desligada no meio da pressão
+        Assert.Equal(SolturaCompacto.Normal, g.Soltar(emPilulaAgora: false));
+    }
+
+    // ------------------------------------------------------------ cartão do hover
+
+    [Fact]
+    public void Fora_do_compacto_o_cartao_sai_como_antes()
+    {
+        Assert.True(VigiaCartao.EsconderAoSairDaFaixa(compacto: false));
+        var v = new VigiaCartao();
+        Assert.False(v.Esconder(false, dentro: true, 0));
+        Assert.True(v.Esconder(false, dentro: false, 1));   // sem graça: idêntico ao de antes
+    }
+
+    [Fact]
+    public void No_compacto_sair_da_faixa_para_o_cartao_nao_esconde()
+    {
+        Assert.False(VigiaCartao.EsconderAoSairDaFaixa(compacto: true));
+        var v = new VigiaCartao();
+        // atravessa o vão (fora dos dois) por menos que a graça e chega ao cartão
+        Assert.False(v.Esconder(true, dentro: false, 1000));
+        Assert.False(v.Esconder(true, dentro: false, 1000 + VigiaCartao.GracaMs - 1));
+        Assert.False(v.Esconder(true, dentro: true, 1000 + VigiaCartao.GracaMs + 50));
+        // fica no cartão o quanto quiser
+        Assert.False(v.Esconder(true, dentro: true, 60_000));
+        // sai do cartão e da faixa: esconde só depois da graça, contada de novo
+        Assert.False(v.Esconder(true, dentro: false, 60_100));
+        Assert.True(v.Esconder(true, dentro: false, 60_100 + VigiaCartao.GracaMs));
+    }
+
+    // ------------------------------------------------------------ guarda estrutural
+
+    [Fact]
+    public void Abrir_e_fechar_nao_passam_pela_reserva()
+    {
+        // O caminho de abrir/fechar (TickCompacto → AplicarGeometria, e o clique na pílula) não pode
+        // chamar a AppBar nem o relayout: qualquer _appBar, Relayout ou RefazerReserva nesses métodos
+        // voltaria a mexer na reserva a cada hover. Lê o fonte real do WidgetForm.
+        var fonte = File.ReadAllText(Fonte("src/RateTray/Ui/WidgetForm.cs"));
+        foreach (var metodo in new[] { "void AplicarGeometria(", "void TickCompacto(", "void SincronizarCompacto(" })
+        {
+            var corpo = Corpo(fonte, metodo);
+            Assert.DoesNotContain("_appBar", corpo);
+            Assert.DoesNotContain("Relayout", corpo);
+            Assert.DoesNotContain("RefazerReserva", corpo);
+        }
+        // e o aviso ao shell de que a janela mexeu fica calado durante a troca
+        Assert.Contains("if (!_trocandoCompacto) _appBar.Notify(AppBar.AbmWindowPosChanged);", fonte);
+    }
+
+    private static string Fonte(string relativo)
+    {
+        for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)
+        {
+            var p = Path.Combine(d.FullName, relativo);
+            if (File.Exists(p)) return p;
+        }
+        throw new FileNotFoundException(relativo);
+    }
+
+    private static string Corpo(string fonte, string assinatura)
+    {
+        var i = fonte.IndexOf(assinatura, StringComparison.Ordinal);
+        Assert.True(i >= 0, assinatura);
+        var abre = fonte.IndexOf('{', i);
+        var nivel = 0;
+        for (var j = abre; j < fonte.Length; j++)
+        {
+            if (fonte[j] == '{') nivel++;
+            else if (fonte[j] == '}' && --nivel == 0) return fonte[abre..(j + 1)];
+        }
+        throw new InvalidOperationException(assinatura);
     }
 }
