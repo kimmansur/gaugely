@@ -562,7 +562,7 @@ public sealed class WidgetForm : Form
     /// </summary>
     private void DesenharPilula(Graphics g) =>
         DesenharPilula(g, ClientSize, _config.Widget.Borda, _compacto.Estado == EstadoCompacto.Abrindo,
-            PxPilula(CompactoMath.LogoPilulaFolga), LogoPilula);
+            CompactoMath.FolgaLogo(Math.Min(ClientSize.Width, ClientSize.Height), _config.Widget.Scale, _dpi), LogoPilula);
 
     /// <summary>
     /// O desenho da pílula, sem estado da janela, para os testes renderizarem em bitmap cada borda,

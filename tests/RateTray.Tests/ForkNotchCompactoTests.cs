@@ -475,6 +475,9 @@ public class ForkNotchCompactoTests
     [Theory]
     [InlineData(0.6, 96)]
     [InlineData(0.6, 120)]
+    [InlineData(1.0, 120)]
+    [InlineData(1.4, 120)]
+    [InlineData(0.6, 168)]
     [InlineData(0.8, 144)]
     [InlineData(1.0, 96)]
     [InlineData(1.0, 192)]
@@ -484,20 +487,21 @@ public class ForkNotchCompactoTests
     {
         // Hermes r1: na escala 0,6 a 96 dpi a pílula ficava com 11 px e o logo com 7 × 7.
         var espessura = CompactoMath.PxPilula(CompactoMath.EspessuraPilula, escala, dpi);
-        var folga = CompactoMath.PxPilula(CompactoMath.LogoPilulaFolga, escala, dpi);
+        var folga = CompactoMath.FolgaLogo(espessura, escala, dpi);
         var lado = CompactoMath.LadoLogo(espessura, folga);
+        Assert.True(folga >= 1, $"folga {folga}");
         Assert.True(espessura >= Math.Round(CompactoMath.EspessuraPilula * dpi / 96.0), $"espessura {espessura}");
-        Assert.True(lado >= Math.Round(CompactoMath.LogoPilulaMinimo * dpi / 96.0), $"logo {lado}");
+        Assert.True(lado >= CompactoMath.LogoMinimoPx(dpi), $"logo {lado}");
         Assert.True(lado < espessura);
         // e cresce com a escala da faixa acima da nominal
         Assert.True(espessura >= Math.Round(CompactoMath.EspessuraPilula * escala * dpi / 96.0));
     }
 
     // Renderiza a pílula num bitmap, do jeito que o OnPaint faz, com um logo magenta de teste.
-    private static Bitmap Renderizar(BordaTela borda, bool abrindo, double escala = 1.0, int dpi = 96)
+    private static Bitmap Renderizar(BordaTela borda, bool abrindo, double escala = 1.0, int dpi = 96, int? comprimento = null)
     {
         var e = CompactoMath.PxPilula(CompactoMath.EspessuraPilula, escala, dpi);
-        var c = CompactoMath.PxPilula(CompactoMath.ComprimentoPilula, escala, dpi);
+        var c = comprimento ?? CompactoMath.PxPilula(CompactoMath.ComprimentoPilula, escala, dpi);
         var horizontal = borda is BordaTela.Topo or BordaTela.Base;
         var tamanho = horizontal ? new Size(c, e) : new Size(e, c);
         var bmp = new Bitmap(tamanho.Width, tamanho.Height);
@@ -506,7 +510,7 @@ public class ForkNotchCompactoTests
         using var logo = new Bitmap(64, 64);
         using (var gl = Graphics.FromImage(logo)) gl.Clear(Color.Magenta);
         var pedidos = new List<int>();
-        WidgetForm.DesenharPilula(g, tamanho, borda, abrindo, CompactoMath.PxPilula(CompactoMath.LogoPilulaFolga, escala, dpi),
+        WidgetForm.DesenharPilula(g, tamanho, borda, abrindo, CompactoMath.FolgaLogo(e, escala, dpi),
             lado => { pedidos.Add(lado); return logo; });
         Assert.Single(pedidos);
         return bmp;
@@ -568,7 +572,7 @@ public class ForkNotchCompactoTests
     {
         using var b = Renderizar(borda, abrindo: false, escala, dpi);
         var e = Math.Min(b.Width, b.Height);
-        var lado = CompactoMath.LadoLogo(e, CompactoMath.PxPilula(CompactoMath.LogoPilulaFolga, escala, dpi));
+        var lado = CompactoMath.LadoLogo(e, CompactoMath.FolgaLogo(e, escala, dpi));
         var x0 = (b.Width - lado) / 2;
         var y0 = (b.Height - lado) / 2;
         static bool Magenta(Color c) => c.R > 200 && c.B > 200 && c.G < 60;
@@ -578,6 +582,31 @@ public class ForkNotchCompactoTests
         // e fora do quadrado, no eixo comprido, é fundo
         var fora = b.Width > b.Height ? new Point(Math.Max(1, x0 - 3), b.Height / 2) : new Point(b.Width / 2, Math.Max(1, y0 - 3));
         Assert.False(Magenta(b.GetPixel(fora.X, fora.Y)));
+    }
+
+    [Theory]
+    [InlineData(BordaTela.Topo)]
+    [InlineData(BordaTela.Base)]
+    [InlineData(BordaTela.Esquerda)]
+    [InlineData(BordaTela.Direita)]
+    public void Pilula_limitada_a_faixa_curta_ainda_tem_contorno_e_logo(BordaTela borda)
+    {
+        // Hermes r2: na escala 0,6 a faixa aberta tem ~68 px ao longo da borda e Pilula() corta os
+        // 72 nominais. O desenho no tamanho efetivo continua com contorno nas pontas e logo inteiro.
+        var horizontal = borda is BordaTela.Topo or BordaTela.Base;
+        var faixa = horizontal ? new Rectangle(100, 0, 68, 50) : new Rectangle(0, 100, 50, 68);
+        var e = CompactoMath.PxPilula(CompactoMath.EspessuraPilula, 0.6, 96);
+        var pil = CompactoMath.Pilula(faixa, borda, e, CompactoMath.PxPilula(CompactoMath.ComprimentoPilula, 0.6, 96));
+        var c = horizontal ? pil.Width : pil.Height;
+        Assert.Equal(68, c);
+        Assert.True(faixa.Contains(pil));
+
+        using var b = Renderizar(borda, abrindo: false, 0.6, 96, comprimento: c);
+        var fundo = WidgetForm.PilulaCor.R;
+        Assert.True(ClaroNaBorda(b, borda) <= fundo + 4);
+        Assert.True(ClaroNaBorda(b, Oposta(borda)) >= fundo + 15);
+        var magenta = b.GetPixel(b.Width / 2, b.Height / 2);
+        Assert.True(magenta.R > 200 && magenta.B > 200 && magenta.G < 60);
     }
 
     [Theory]

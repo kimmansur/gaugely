@@ -199,6 +199,16 @@ internal static class CompactoMath
     /// <summary>Lado do logo dentro da pílula de <paramref name="espessura"/> px, com a folga dos dois lados.</summary>
     public static int LadoLogo(int espessura, int folga) => Math.Max(0, espessura - 2 * folga);
 
+    /// <summary>Logo mínimo em px de tela, arredondado para cima: 12 px a 96 dpi, 15 a 120.</summary>
+    public static int LogoMinimoPx(int dpi) => (int)Math.Ceiling(LogoPilulaMinimo * dpi / 96.0);
+
+    /// <summary>
+    /// Folga de cada lado do logo: a nominal escalada, mas encolhida quando o arredondamento da
+    /// espessura e da folga roubaria o logo mínimo (120 dpi, escala 0,6: 22 px − 2 × 4 = 14 < 15).
+    /// </summary>
+    public static int FolgaLogo(int espessura, double escalaFaixa, int dpi) =>
+        Math.Max(0, Math.Min(PxPilula(LogoPilulaFolga, escalaFaixa, dpi), (espessura - LogoMinimoPx(dpi)) / 2));
+
     /// <summary>
     /// A pílula: centrada ao longo da borda no mesmo lugar da faixa aberta, encostada na mesma borda,
     /// com <paramref name="espessura"/> de saída e no máximo <paramref name="comprimento"/> de
