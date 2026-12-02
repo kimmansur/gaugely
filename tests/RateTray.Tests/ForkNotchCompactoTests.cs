@@ -314,16 +314,6 @@ public class ForkNotchCompactoTests
         var w = new WidgetOptions { CompactoAtrasoMs = lido };
         Assert.Equal(esperado, w.Normalize().CompactoAtrasoMs);
     }
-}
-
-internal static class CompactoMaquinaTestExt
-{
-    // tolerância explícita nos testes que dependem dela
-    public static CompactoMaquina with0(this CompactoMaquina m)
-    {
-        m.ToleranciaPx = 3;
-        return m;
-    }
 
     // ------------------------------------------------------------ troca de modo (rodada 1 do Hermes)
 
@@ -482,5 +472,15 @@ internal static class CompactoMaquinaTestExt
             else if (fonte[j] == '}' && --nivel == 0) return fonte[abre..(j + 1)];
         }
         throw new InvalidOperationException(assinatura);
+    }
+}
+
+internal static class CompactoMaquinaTestExt
+{
+    // tolerância explícita nos testes que dependem dela
+    public static CompactoMaquina with0(this CompactoMaquina m)
+    {
+        m.ToleranciaPx = 3;
+        return m;
     }
 }
