@@ -9,6 +9,7 @@
   "settings.openJson": "Open settings.json",
   "settings.browse": "Browse…",
 
+  "settings.nav.home": "Home",
   "settings.nav.services": "Services",
   "settings.nav.tray": "Tray",
   "settings.nav.widget": "Floating widget",
@@ -16,6 +17,13 @@
   "settings.nav.alerts": "Alerts",
   "settings.nav.updates": "Updates",
   "settings.nav.advanced": "Advanced",
+  "settings.advanced.open": "Advanced settings",
+  "settings.back": "Back",
+  "settings.sidebar.collapse": "Collapse sidebar",
+  "settings.sidebar.expand": "Expand sidebar",
+  "settings.home.subtitle": "The last reading of each service. Nothing is fetched from here.",
+  "settings.home.shortcuts": "Go to",
+  "settings.home.open": "Open",
 
   "settings.services.subtitle": "Each provider can have two tracks: the subscription quota that fills up and resets, and API spending read with a key.",
   "settings.services.vaultBanner": "Keys are stored encrypted in Windows Credential Manager — never in settings.json",

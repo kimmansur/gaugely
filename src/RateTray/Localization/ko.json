@@ -9,6 +9,7 @@
   "settings.openJson": "settings.json 열기",
   "settings.browse": "찾아보기…",
 
+  "settings.nav.home": "홈",
   "settings.nav.services": "서비스",
   "settings.nav.tray": "트레이",
   "settings.nav.widget": "플로팅 위젯",
@@ -16,6 +17,13 @@
   "settings.nav.alerts": "알림",
   "settings.nav.updates": "업데이트",
   "settings.nav.advanced": "고급",
+  "settings.advanced.open": "고급 설정",
+  "settings.back": "뒤로",
+  "settings.sidebar.collapse": "사이드바 접기",
+  "settings.sidebar.expand": "사이드바 펼치기",
+  "settings.home.subtitle": "각 서비스의 마지막 조회 값입니다. 여기서는 아무것도 조회하지 않습니다.",
+  "settings.home.shortcuts": "이동",
+  "settings.home.open": "열기",
 
   "settings.services.subtitle": "각 공급자는 두 가지 항목을 가질 수 있습니다. 쓸수록 차오르다 주기적으로 초기화되는 구독 할당량과, 키로 읽어 오는 API 지출입니다.",
   "settings.services.vaultBanner": "키는 Windows 자격 증명 관리자에 암호화되어 저장되며, settings.json에는 절대 저장되지 않습니다",

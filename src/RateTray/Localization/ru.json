@@ -9,6 +9,7 @@
   "settings.openJson": "Открыть settings.json",
   "settings.browse": "Обзор…",
 
+  "settings.nav.home": "Главная",
   "settings.nav.services": "Сервисы",
   "settings.nav.tray": "Область уведомлений",
   "settings.nav.widget": "Плавающий виджет",
@@ -16,6 +17,13 @@
   "settings.nav.alerts": "Оповещения",
   "settings.nav.updates": "Обновления",
   "settings.nav.advanced": "Дополнительно",
+  "settings.advanced.open": "Расширенные настройки",
+  "settings.back": "Назад",
+  "settings.sidebar.collapse": "Свернуть боковую панель",
+  "settings.sidebar.expand": "Развернуть боковую панель",
+  "settings.home.subtitle": "Последние показания каждого сервиса. Отсюда ничего не запрашивается.",
+  "settings.home.shortcuts": "Перейти",
+  "settings.home.open": "Открыть",
 
   "settings.services.subtitle": "У каждого поставщика может быть два направления: квота подписки, которая заполняется и сбрасывается, и расходы по API, которые считываются с помощью ключа.",
   "settings.services.vaultBanner": "Ключи хранятся в зашифрованном виде в диспетчере учетных данных Windows — никогда в settings.json",

@@ -9,6 +9,7 @@
   "settings.openJson": "فتح settings.json",
   "settings.browse": "استعراض…",
 
+  "settings.nav.home": "الرئيسية",
   "settings.nav.services": "الخدمات",
   "settings.nav.tray": "علبة النظام",
   "settings.nav.widget": "الأداة العائمة",
@@ -16,6 +17,13 @@
   "settings.nav.alerts": "التنبيهات",
   "settings.nav.updates": "التحديثات",
   "settings.nav.advanced": "خيارات متقدمة",
+  "settings.advanced.open": "الإعدادات المتقدمة",
+  "settings.back": "رجوع",
+  "settings.sidebar.collapse": "طيّ الشريط الجانبي",
+  "settings.sidebar.expand": "توسيع الشريط الجانبي",
+  "settings.home.subtitle": "آخر قراءة لكل خدمة. لا يتم جلب أي شيء من هنا.",
+  "settings.home.shortcuts": "انتقل إلى",
+  "settings.home.open": "فتح",
 
   "settings.services.subtitle": "يمكن أن يكون لكل مزوّد مساران: حصة الاشتراك التي تمتلئ ثم يُعاد تعيينها، وإنفاق API الذي يُقرأ باستخدام مفتاح.",
   "settings.services.vaultBanner": "تُخزن المفاتيح مشفرة في إدارة بيانات الاعتماد في Windows، ولا تُحفظ أبدًا في settings.json",
