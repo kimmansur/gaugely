@@ -7,6 +7,11 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- Compact notch: the pill is now easy to find. It is 18 × 72 px (was 7 × 44), near-black with a grey
+  outline on its outer sides and the Gaugely logo in the middle; the outline brightens while the
+  open delay runs. With "Reserve the edge" on, the reservation follows the new thickness (18 px).
+
 ## [0.9.6] - 2026-12-02
 
 ### Added

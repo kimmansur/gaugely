@@ -461,6 +461,31 @@ public class ForkNotchCompactoTests
         Assert.Contains("if (!_trocandoCompacto) _appBar.Notify(AppBar.AbmWindowPosChanged);", fonte);
     }
 
+    // ------------------------------------------------------------ pílula visível (0.9.7)
+
+    [Fact]
+    public void Pilula_cabe_o_logo_e_e_mais_comprida_que_grossa()
+    {
+        // A 0.9.6 tinha 7 × 44 px, preta e sem contorno: sumia na barra de tarefas escura. O logo
+        // precisa de pelo menos 12 px a 96 dpi para ser reconhecível.
+        var logo = CompactoMath.EspessuraPilula - 2 * CompactoMath.LogoPilulaFolga;
+        Assert.True(logo >= 12, $"logo {logo}");
+        Assert.True(CompactoMath.ComprimentoPilula >= 3 * CompactoMath.EspessuraPilula);
+        Assert.True(CompactoMath.EspessuraPilula <= 20, "a reserva da pílula continua discreta");
+    }
+
+    [Fact]
+    public void Pilula_desenha_contorno_e_logo_sem_mexer_na_reserva()
+    {
+        var fonte = File.ReadAllText(Fonte("src/RateTray/Ui/WidgetForm.cs"));
+        var corpo = Corpo(fonte, "void DesenharPilula(");
+        Assert.Contains("DrawPath", corpo);
+        Assert.Contains("LogoPilula(", corpo);
+        Assert.DoesNotContain("_appBar", corpo);
+        Assert.DoesNotContain("Relayout", corpo);
+        Assert.Contains("DesenharPilula(g);", Corpo(fonte, "void OnPaint("));
+    }
+
     private static string Fonte(string relativo)
     {
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)

@@ -179,8 +179,11 @@ internal sealed class VigiaCartao
 /// <summary>Fork: a geometria do modo compacto, pura, para toda borda ser testável.</summary>
 internal static class CompactoMath
 {
-    public const double EspessuraPilula = 7;    // px a 96 dpi, antes da escala da faixa
-    public const double ComprimentoPilula = 44;
+    // px a 96 dpi, antes da escala da faixa. Grossa o bastante para o logo caber e a pílula ser vista
+    // sobre fundo escuro (a 0.9.6 tinha 7 × 44, preta e sem contorno: sumia na barra de tarefas).
+    public const double EspessuraPilula = 18;
+    public const double ComprimentoPilula = 72;
+    public const double LogoPilulaFolga = 3;    // de cada lado do logo, na espessura
 
     /// <summary>
     /// A pílula: centrada ao longo da borda no mesmo lugar da faixa aberta, encostada na mesma borda,
