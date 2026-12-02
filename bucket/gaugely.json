@@ -1,5 +1,5 @@
 {
-    "version": "0.9.5",
+    "version": "0.9.6",
     "description": "Live usage limits and API spending for your AI tools, in the Windows tray.",
     "homepage": "https://kimmansur.github.io/gaugely/",
     "license": "MIT",
@@ -9,8 +9,8 @@
     ],
     "architecture": {
         "64bit": {
-            "url": "https://github.com/kimmansur/gaugely/releases/download/v0.9.5/Gaugely.exe",
-            "hash": "8ad50eb30736241427238fe8fb3665fe99cbc81b5b57787b86abd5810fece72c"
+            "url": "https://github.com/kimmansur/gaugely/releases/download/v0.9.6/Gaugely.exe",
+            "hash": "24aea0a8d87fb35c4f6d79859aceb81371bccafb4e822f3c01bbf7ecd99cb593"
         }
     },
     "bin": "Gaugely.exe",
