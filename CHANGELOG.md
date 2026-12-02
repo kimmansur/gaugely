@@ -14,7 +14,9 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   It closes about 0.4 s after the mouse leaves, and never while the context menu, the hover card or
   the details panel is open. With "Reserve the edge" on, only the pill's thickness is reserved: the
   open widget floats over windows, and opening or closing it never changes the reservation.
-  Clicking the pill opens it at once. Settings -> Widget, 11 languages.
+  Clicking the pill opens it at once; a press that starts on the pill never also opens the
+  details panel. The mouse can move from the open widget onto its hover card without it collapsing.
+  Switching to Floating and back always starts again from the pill. Settings -> Widget, 11 languages.
 
 ## [0.9.5] - 2026-11-07
 

@@ -27,6 +27,7 @@ public sealed class TrayApp : ApplicationContext
     private readonly List<IUsageProvider> _providers;
     private readonly System.Windows.Forms.Timer _timer = new();
     private readonly System.Windows.Forms.Timer _tooltipTimer = new();
+    private readonly VigiaCartao _vigiaCartao = new();   // Fork: graça do cartão no modo compacto
     private readonly System.Windows.Forms.Timer _layoutSaveTimer = new() { Interval = 500 };
     private readonly System.Windows.Forms.Timer _reloadTimer = new() { Interval = 700 };   // Fork: recarga do settings.json
     private readonly System.Windows.Forms.Timer _loadRetryTimer = new() { Interval = 5000 };   // Fork: settings.json preso desde a partida
@@ -639,7 +640,8 @@ public sealed class TrayApp : ApplicationContext
         // mas aqui garantimos que ele esconda se o mouse sair da faixa e do cartão
         if (_tooltipOwner == TooltipOwner.Widget)
         {
-            if (_widget is not { Visible: true } || (!_widget.Bounds.Contains(pos) && !_tooltip.Bounds.Contains(pos)))
+            var dentro = _widget is { Visible: true } && (_widget.Bounds.Contains(pos) || _tooltip.Bounds.Contains(pos));
+            if (_widget is not { Visible: true } || _vigiaCartao.Esconder(_widget.Compacto, dentro, Environment.TickCount64))
             {
                 _tooltipTimer.Stop();
                 HideTooltip();
@@ -670,6 +672,7 @@ public sealed class TrayApp : ApplicationContext
     private void HideTooltip()
     {
         _tooltip?.Hide();
+        _vigiaCartao.Reiniciar();
         _hoveredId = null;
         _tooltipOwner = TooltipOwner.None;  // Fork: libera a posse do cartão
     }
@@ -1352,8 +1355,9 @@ public sealed class TrayApp : ApplicationContext
     {
         if (e.Group is null)
         {
-            // Fork: saiu do anel — esconde o cartão (rico ou simples).
-            if (_tooltipOwner == TooltipOwner.Widget) HideTooltip();
+            // Fork: saiu do anel — esconde o cartão (rico ou simples). No compacto, o cartão segura a
+            // faixa aberta: quem esconde é o vigia, com uma graça para o cursor chegar ao cartão.
+            if (_tooltipOwner == TooltipOwner.Widget && VigiaCartao.EsconderAoSairDaFaixa(_widget?.Compacto == true)) HideTooltip();
             _widgetTip?.Hide(_widget!);
             return;
         }

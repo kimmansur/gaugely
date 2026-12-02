@@ -74,6 +74,7 @@ public sealed class WidgetForm : Form
     // Fork: modo compacto. A janela é uma só; abrir e fechar trocam só o retângulo e o recorte entre a
     // pílula e a faixa aberta — a reserva da borda (AppBar) nunca é tocada por essa troca.
     private readonly CompactoMaquina _compacto = new();
+    private readonly GestoPilula _gesto = new();
     private readonly System.Windows.Forms.Timer _compactoTimer = new() { Interval = 50 };
     private Rectangle _faixaAberta;
     private Rectangle _pilula;
@@ -152,6 +153,9 @@ public sealed class WidgetForm : Form
     private bool IsNotch => _config.Widget.Modo == ModoApresentacao.Notch;
 
     private bool CompactoAtivo => IsNotch && _config.Widget.Compacto;
+
+    /// <summary>Fork: o modo compacto está valendo (Notch + opção ligada) — o app usa para o cartão do hover.</summary>
+    public bool Compacto => CompactoAtivo;
 
     /// <summary>A janela está hoje na forma de pílula preta.</summary>
     private bool EmPilula => CompactoAtivo && _compacto.EmPilula;
@@ -257,11 +261,12 @@ public sealed class WidgetForm : Form
 
             _faixaAberta = layout.WidgetBounds;
             _pilula = CompactoMath.Pilula(_faixaAberta, _config.Widget.Borda, Px(CompactoMath.EspessuraPilula), Px(CompactoMath.ComprimentoPilula));
-            if (!CompactoAtivo) { _compacto.Reiniciar(); _compactoTimer.Stop(); }
+            SincronizarCompacto();
             AplicarGeometria();
         }
         else
         {
+            SincronizarCompacto();   // Flutuante: sem compacto; a volta ao Notch começa na pílula
             var layout = CalculateLayout(_config.Widget.OrientacaoEfetiva, _config.Widget.Scale, _config.Widget.Corner, _groups.Count, area, _dpi);
             Bounds = layout.WidgetBounds;
 
@@ -270,6 +275,14 @@ public sealed class WidgetForm : Form
             Region = new Region(contorno);
             antigo?.Dispose();
         }
+    }
+
+    /// <summary>Fork: o compacto só vive no Notch com a opção ligada; fora dele, máquina recolhida e timer parado.</summary>
+    private void SincronizarCompacto()
+    {
+        if (_compacto.Sincronizar(CompactoAtivo)) return;
+        _compactoTimer.Stop();
+        if (!CompactoAtivo) _gesto.Cancelar();
     }
 
     /// <summary>
@@ -760,7 +773,8 @@ public sealed class WidgetForm : Form
     private void OnMouseDown(object? sender, MouseEventArgs e)
     {
         if (e.Button != MouseButtons.Left) return;
-        if (EmPilula) return;   // a pílula não arrasta; o clique abre (OnMouseUp)
+        _gesto.Pressionar(EmPilula);
+        if (EmPilula) { _dragging = false; return; }   // a pílula não arrasta; o clique abre (OnMouseUp)
         _dragging = true;
         _arrastou = false;
         _dragScreenOrigin = PointToScreen(e.Location);
@@ -822,11 +836,19 @@ public sealed class WidgetForm : Form
     private void OnMouseUp(object? sender, MouseEventArgs e)
     {
         if (e.Button != MouseButtons.Left) return;
-        if (EmPilula)
+        if (CompactoAtivo)
         {
-            if (_compacto.AbrirJa()) AplicarGeometria(transicao: true);
-            TickCompacto();
-            return;
+            switch (_gesto.Soltar(EmPilula))
+            {
+                case SolturaCompacto.AbrirPilula:
+                    if (_compacto.AbrirJa()) AplicarGeometria(transicao: true);
+                    TickCompacto();
+                    return;
+                case SolturaCompacto.Consumir:   // a pressão começou na pílula: não é clique na faixa
+                    _dragging = false;
+                    TickCompacto();
+                    return;
+            }
         }
         // Houve arrasto se algum MouseMove passou do limiar, ou se o ponto de soltura, em tela, está
         // fora dele: soltar no mesmo ponto relativo da faixa depois de movê-la continua sendo arrasto,
