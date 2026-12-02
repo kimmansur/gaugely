@@ -7,6 +7,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.6] - 2026-12-02
+
 ### Added
 - Notch mode, "Compact mode" (`widget.compacto`, off by default): the widget collapses into a thin
   black pill on its edge and opens only when the mouse rests on the pill for a configurable delay
