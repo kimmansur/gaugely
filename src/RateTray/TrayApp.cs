@@ -1357,7 +1357,7 @@ public sealed class TrayApp : ApplicationContext
         {
             // Fork: saiu do anel — esconde o cartão (rico ou simples). No compacto, o cartão segura a
             // faixa aberta: quem esconde é o vigia, com uma graça para o cursor chegar ao cartão.
-            if (_tooltipOwner == TooltipOwner.Widget && VigiaCartao.EsconderAoSairDaFaixa(_widget?.Compacto == true)) HideTooltip();
+            if (_tooltipOwner == TooltipOwner.Widget && VigiaCartao.EsconderAoSairDoAnel(_widget?.Compacto == true, _widget?.Bounds.Contains(Cursor.Position) == true)) HideTooltip();
             _widgetTip?.Hide(_widget!);
             return;
         }

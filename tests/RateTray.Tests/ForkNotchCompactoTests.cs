@@ -410,7 +410,8 @@ public class ForkNotchCompactoTests
     [Fact]
     public void Fora_do_compacto_o_cartao_sai_como_antes()
     {
-        Assert.True(VigiaCartao.EsconderAoSairDaFaixa(compacto: false));
+        Assert.True(VigiaCartao.EsconderAoSairDoAnel(compacto: false, cursorNaFaixa: false));
+        Assert.True(VigiaCartao.EsconderAoSairDoAnel(compacto: false, cursorNaFaixa: true));
         var v = new VigiaCartao();
         Assert.False(v.Esconder(false, dentro: true, 0));
         Assert.True(v.Esconder(false, dentro: false, 1));   // sem graça: idêntico ao de antes
@@ -419,7 +420,7 @@ public class ForkNotchCompactoTests
     [Fact]
     public void No_compacto_sair_da_faixa_para_o_cartao_nao_esconde()
     {
-        Assert.False(VigiaCartao.EsconderAoSairDaFaixa(compacto: true));
+        Assert.False(VigiaCartao.EsconderAoSairDoAnel(compacto: true, cursorNaFaixa: false));
         var v = new VigiaCartao();
         // atravessa o vão (fora dos dois) por menos que a graça e chega ao cartão
         Assert.False(v.Esconder(true, dentro: false, 1000));
@@ -430,6 +431,14 @@ public class ForkNotchCompactoTests
         // sai do cartão e da faixa: esconde só depois da graça, contada de novo
         Assert.False(v.Esconder(true, dentro: false, 60_100));
         Assert.True(v.Esconder(true, dentro: false, 60_100 + VigiaCartao.GracaMs));
+    }
+
+    [Fact]
+    public void No_compacto_anel_para_vao_dentro_da_faixa_esconde_ja()
+    {
+        // Rodada 2 do Hermes: do anel para uma área vazia da faixa, o cartão do anel anterior não
+        // pode ficar preso — o vigia conta a faixa toda como "dentro" e nunca o esconderia.
+        Assert.True(VigiaCartao.EsconderAoSairDoAnel(compacto: true, cursorNaFaixa: true));
     }
 
     // ------------------------------------------------------------ guarda estrutural
