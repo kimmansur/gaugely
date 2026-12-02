@@ -713,11 +713,25 @@ public sealed partial class SettingsWindow : Form
             var captionRoom = Math.Max(minimum, room - help);
             var natural = TextRenderer.MeasureText(caption.Text, caption.Font).Width + caption.Padding.Horizontal;
             var captionMax = natural > captionRoom ? new Size(captionRoom, 0) : Size.Empty;
-            if (caption.MaximumSize != captionMax) caption.MaximumSize = captionMax;
-            if (description is null) continue;
-            var descMax = new Size(Math.Max(minimum, Math.Min(Shapes.Scale(this, 520), room - description.Margin.Horizontal)), 0);
-            if (description.MaximumSize != descMax) description.MaximumSize = descMax;
+            var changed = Limit(caption, captionMax);
+            if (description is not null)
+                changed |= Limit(description, new Size(Math.Max(minimum, Math.Min(Shapes.Scale(this, 520), room - description.Margin.Horizontal)), 0));
+            if (!changed) continue;
+            // Afrouxar MaximumSize não faz o rótulo AutoSize voltar a uma linha sozinho: a linha e a
+            // grade ficavam com a altura da medida mais estreita. Refaz de dentro para fora.
+            caption.Parent?.PerformLayout();
+            text.PerformLayout();
+            grid.PerformLayout();
         }
+    }
+
+    /// <summary>Aplica o limite e recalcula o tamanho do rótulo já com ele (vale para encolher e crescer).</summary>
+    private static bool Limit(Label label, Size max)
+    {
+        if (label.MaximumSize == max) return false;
+        label.MaximumSize = max;
+        label.Size = label.GetPreferredSize(new Size(max.Width > 0 ? max.Width : int.MaxValue, 0));
+        return true;
     }
 
     /// <summary>
