@@ -803,7 +803,9 @@ internal sealed class TilePicker : Control
             Invalidate();
             if (IsHandleCreated)
             {
-                // Leitor de tela: a opção antiga perde o estado marcado, a nova o ganha.
+                // Leitor de tela: a opção antiga perde o estado marcado, a nova o ganha. O índice vai
+                // em base 0: Control.AccessibilityNotifyClients já soma 1 ao chamar NotifyWinEvent
+                // (o filho 0 do MSAA é o próprio controle, por isso -1 aponta para o grupo).
                 if (old >= 0) AccessibilityNotifyClients(AccessibleEvents.StateChange, old);
                 AccessibilityNotifyClients(AccessibleEvents.StateChange, clamped);
                 AccessibilityNotifyClients(AccessibleEvents.Selection, clamped);

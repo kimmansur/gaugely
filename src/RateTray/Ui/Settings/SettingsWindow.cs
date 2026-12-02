@@ -612,7 +612,8 @@ public sealed partial class SettingsWindow : Form
             BackColor = _theme.Surface,
             Margin = Padding.Empty,
         };
-        line.Controls.Add(new Label { Text = label, AutoSize = true, ForeColor = _theme.Text, Margin = Padding.Empty });
+        var caption = new Label { Text = label, AutoSize = true, ForeColor = _theme.Text, Margin = Padding.Empty };
+        line.Controls.Add(caption);
         if (description is not null && !visibleDescription) line.Controls.Add(Help(description));
         text.Controls.Add(line);
         if (description is not null && visibleDescription)
@@ -635,7 +636,7 @@ public sealed partial class SettingsWindow : Form
         grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         grid.Controls.Add(text);
         grid.Controls.Add(control);
-        FitControl(grid, control);
+        FitControl(grid, control, text, caption);
     }
 
     /// <summary>
@@ -644,7 +645,7 @@ public sealed partial class SettingsWindow : Form
     /// rótulos sumiam. Aqui cada controle fica com no máximo metade da linha; painéis compostos
     /// (caminho + Procurar, tempo + intervalo) quebram linha, e a caixa de texto encolhe.
     /// </summary>
-    private void FitControl(TableLayoutPanel grid, Control control)
+    private void FitControl(TableLayoutPanel grid, Control control, Control? text = null, Label? caption = null)
     {
         var preferred = control.Width;
         var box = (control as FlowLayoutPanel)?.Controls.OfType<TextBoxBase>().FirstOrDefault();
@@ -678,6 +679,15 @@ public sealed partial class SettingsWindow : Form
                     flow.MinimumSize = wraps ? new Size(room, 0) : Size.Empty;
                     flow.MaximumSize = wraps ? new Size(room, 0) : Size.Empty;
                     break;
+            }
+
+            // O rótulo fica com o que sobra da linha e quebra em vez de crescer além da coluna
+            // (idioma longo, DPI alto). Sem Dock, segue centralizado na vertical contra o controle.
+            if (text is not null && caption is not null)
+            {
+                var help = caption.Parent?.Controls.Cast<Control>().Where(c => c != caption).Sum(c => c.Width + c.Margin.Horizontal) ?? 0;
+                var labelRoom = grid.ClientSize.Width - grid.Padding.Horizontal - control.Width - control.Margin.Horizontal - text.Margin.Horizontal - help;
+                caption.MaximumSize = new Size(Math.Max(Shapes.Scale(this, 60), labelRoom), 0);
             }
         }
 
