@@ -616,9 +616,10 @@ public sealed partial class SettingsWindow : Form
         line.Controls.Add(caption);
         if (description is not null && !visibleDescription) line.Controls.Add(Help(description));
         text.Controls.Add(line);
+        Label? desc = null;
         if (description is not null && visibleDescription)
         {
-            var desc = new Label
+            desc = new Label
             {
                 Text = description,
                 AutoSize = true,
@@ -636,7 +637,51 @@ public sealed partial class SettingsWindow : Form
         grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         grid.Controls.Add(text);
         grid.Controls.Add(control);
-        FitControl(grid, control, text, caption);
+        FitControl(grid, control);
+        FitText(grid, text, caption, desc);
+    }
+
+    private readonly Dictionary<TableLayoutPanel, List<(Control Text, Label Caption, Label? Description)>> _rowTexts = [];
+
+    /// <summary>
+    /// Rótulo e descrição ficam com a largura real da coluna de texto, que é a linha menos a coluna
+    /// de controles — e essa coluna tem a largura do controle mais largo da seção, não do da linha.
+    /// Medido depois de cada layout da grade (os controles já ajustados), quebrando em vez de
+    /// crescer além da coluna (idioma longo, DPI alto, RTL). Sem Dock, segue centralizado na vertical.
+    /// </summary>
+    private void FitText(TableLayoutPanel grid, Control text, Label caption, Label? description)
+    {
+        if (!_rowTexts.TryGetValue(grid, out var rows))
+        {
+            rows = [];
+            _rowTexts[grid] = rows;
+            grid.Layout += (_, _) => FitTexts(grid, rows);
+        }
+
+        rows.Add((text, caption, description));
+        FitTexts(grid, rows);
+    }
+
+    private void FitTexts(TableLayoutPanel grid, List<(Control Text, Label Caption, Label? Description)> rows)
+    {
+        if (grid.ClientSize.Width <= 0) return;
+        var controls = grid.Controls.Cast<Control>()
+            .Where(c => grid.GetColumn(c) == 1 && grid.GetColumnSpan(c) == 1)
+            .Select(c => c.Width + c.Margin.Horizontal)
+            .DefaultIfEmpty(0)
+            .Max();
+        var column = grid.ClientSize.Width - grid.Padding.Horizontal - controls;
+        var minimum = Shapes.Scale(this, 60);
+        foreach (var (text, caption, description) in rows)
+        {
+            var room = column - text.Margin.Horizontal;
+            var help = caption.Parent?.Controls.Cast<Control>().Where(c => c != caption).Sum(c => c.Width + c.Margin.Horizontal) ?? 0;
+            var captionMax = new Size(Math.Max(minimum, room - help), 0);
+            if (caption.MaximumSize != captionMax) caption.MaximumSize = captionMax;
+            if (description is null) continue;
+            var descMax = new Size(Math.Max(minimum, Math.Min(Shapes.Scale(this, 520), room - description.Margin.Horizontal)), 0);
+            if (description.MaximumSize != descMax) description.MaximumSize = descMax;
+        }
     }
 
     /// <summary>
@@ -645,7 +690,7 @@ public sealed partial class SettingsWindow : Form
     /// rótulos sumiam. Aqui cada controle fica com no máximo metade da linha; painéis compostos
     /// (caminho + Procurar, tempo + intervalo) quebram linha, e a caixa de texto encolhe.
     /// </summary>
-    private void FitControl(TableLayoutPanel grid, Control control, Control? text = null, Label? caption = null)
+    private void FitControl(TableLayoutPanel grid, Control control)
     {
         var preferred = control.Width;
         var box = (control as FlowLayoutPanel)?.Controls.OfType<TextBoxBase>().FirstOrDefault();
@@ -679,15 +724,6 @@ public sealed partial class SettingsWindow : Form
                     flow.MinimumSize = wraps ? new Size(room, 0) : Size.Empty;
                     flow.MaximumSize = wraps ? new Size(room, 0) : Size.Empty;
                     break;
-            }
-
-            // O rótulo fica com o que sobra da linha e quebra em vez de crescer além da coluna
-            // (idioma longo, DPI alto). Sem Dock, segue centralizado na vertical contra o controle.
-            if (text is not null && caption is not null)
-            {
-                var help = caption.Parent?.Controls.Cast<Control>().Where(c => c != caption).Sum(c => c.Width + c.Margin.Horizontal) ?? 0;
-                var labelRoom = grid.ClientSize.Width - grid.Padding.Horizontal - control.Width - control.Margin.Horizontal - text.Margin.Horizontal - help;
-                caption.MaximumSize = new Size(Math.Max(Shapes.Scale(this, 60), labelRoom), 0);
             }
         }
 
