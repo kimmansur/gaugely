@@ -491,7 +491,7 @@ public sealed partial class SettingsWindow : Form
             // Título de seção com "?": o título fica com o que sobra e quebra em vez de ser cortado.
             if (child is FlowLayoutPanel { Tag: "header" } header)
             {
-                var others = header.Controls.Cast<Control>().Where(c => c is not Label).Sum(c => c.Width + c.Margin.Horizontal);
+                var others = header.Controls.Cast<Control>().Where(c => c is not System.Windows.Forms.Label).Sum(c => c.Width + c.Margin.Horizontal);
                 foreach (var title in header.Controls.OfType<Label>())
                     title.MaximumSize = new Size(Math.Max(Shapes.Scale(this, 40), width - stack.Padding.Horizontal - header.Margin.Horizontal - others - title.Margin.Horizontal), 0);
             }
