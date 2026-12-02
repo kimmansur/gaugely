@@ -9,6 +9,7 @@
   "settings.openJson": "settings.json を開く",
   "settings.browse": "参照…",
 
+  "settings.nav.home": "ホーム",
   "settings.nav.services": "サービス",
   "settings.nav.tray": "トレイ",
   "settings.nav.widget": "フローティングウィジェット",
@@ -16,6 +17,14 @@
   "settings.nav.alerts": "アラート",
   "settings.nav.updates": "更新",
   "settings.nav.advanced": "詳細設定",
+  "settings.advanced.open": "詳細設定",
+  "settings.back": "戻る",
+  "settings.sidebar.collapse": "サイドバーを折りたたむ",
+  "settings.sidebar.expand": "サイドバーを展開",
+  "settings.home.subtitle": "このウィンドウを開いた時点での各サービスの最新の取得値です。ここから取得は行いません。",
+  "settings.home.cachedError": "キャッシュされた値 — {0}",
+  "settings.home.shortcuts": "移動",
+  "settings.home.open": "開く",
 
   "settings.services.subtitle": "各プロバイダーには最大 2 つの項目があります。使うと増えて定期的にリセットされるサブスクリプションの利用枠と、キーで読み取る API の利用額です。",
   "settings.services.vaultBanner": "キーは Windows の資格情報マネージャーに暗号化して保存され、settings.json には保存されません",

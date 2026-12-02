@@ -9,6 +9,7 @@
   "settings.openJson": "Ouvrir settings.json",
   "settings.browse": "Parcourir…",
 
+  "settings.nav.home": "Accueil",
   "settings.nav.services": "Services",
   "settings.nav.tray": "Zone de notification",
   "settings.nav.widget": "Widget flottant",
@@ -16,6 +17,14 @@
   "settings.nav.alerts": "Alertes",
   "settings.nav.updates": "Mises à jour",
   "settings.nav.advanced": "Avancé",
+  "settings.advanced.open": "Paramètres avancés",
+  "settings.back": "Retour",
+  "settings.sidebar.collapse": "Réduire la barre latérale",
+  "settings.sidebar.expand": "Développer la barre latérale",
+  "settings.home.subtitle": "La dernière lecture de chaque service à l'ouverture de cette fenêtre. Rien n'est interrogé d'ici.",
+  "settings.home.cachedError": "Lecture en cache — {0}",
+  "settings.home.shortcuts": "Aller à",
+  "settings.home.open": "Ouvrir",
 
   "settings.services.subtitle": "Chaque fournisseur peut avoir deux volets : le quota d'abonnement, qui se remplit puis se réinitialise, et les dépenses API, lues à l'aide d'une clé.",
   "settings.services.vaultBanner": "Les clés sont stockées chiffrées dans le Gestionnaire d'identification Windows — jamais dans settings.json",

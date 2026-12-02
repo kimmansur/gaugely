@@ -89,18 +89,24 @@ internal sealed class ToggleSwitch : CheckBox
     }
 }
 
-/// <summary>Item da barra lateral: glifo, texto e a barrinha de destaque quando selecionado.</summary>
+/// <summary>
+/// Item da barra lateral: glifo branco num quadradinho colorido e o texto, com fundo arredondado
+/// quando selecionado. Recolhido, mostra só o quadradinho.
+/// </summary>
 internal sealed class NavItem : Control
 {
     private readonly SettingsTheme _theme;
     private readonly string _glyph;
+    private readonly Color _accent;
     private bool _hover;
     private bool _selected;
+    private bool _collapsed;
 
-    public NavItem(SettingsTheme theme, string glyph, string text)
+    public NavItem(SettingsTheme theme, string glyph, string text, Color accent)
     {
         _theme = theme;
         _glyph = glyph;
+        _accent = accent;
         Text = text;
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
                  ControlStyles.OptimizedDoubleBuffer | ControlStyles.Selectable | ControlStyles.ResizeRedraw, true);
@@ -127,6 +133,18 @@ internal sealed class NavItem : Control
                 AccessibilityNotifyClients(AccessibleEvents.StateChange, -1);
                 if (value) AccessibilityNotifyClients(AccessibleEvents.Selection, -1);
             }
+        }
+    }
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public bool Collapsed
+    {
+        get => _collapsed;
+        set
+        {
+            if (_collapsed == value) return;
+            _collapsed = value;
+            Invalidate();
         }
     }
 
@@ -170,32 +188,29 @@ internal sealed class NavItem : Control
             g.FillPath(fill, path);
         }
 
-        if (_selected)
+        // Quadradinho colorido com o glifo branco.
+        var square = Shapes.Scale(this, 26);
+        var pad = _collapsed ? (int)((box.Width - square) / 2) : Shapes.Scale(this, 10);
+        var squareX = rtl ? box.Right - pad - square : box.X + pad;
+        var squareRect = new RectangleF(squareX, (Height - square) / 2f, square, square);
+        using (var accent = new SolidBrush(_accent))
+        using (var path = Shapes.Rounded(squareRect, Shapes.Scale(this, 6)))
+            g.FillPath(accent, path);
+
+        using (var glyphFont = SettingsTheme.IconFont(Font.Size * 0.95f))
+            TextRenderer.DrawText(g, _glyph, glyphFont, Rectangle.Round(squareRect), Color.White,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+
+        if (!_collapsed)
         {
-            var barH = box.Height * 0.45f;
-            var barX = rtl ? box.Right - 3 : box.X;
-            using var bar = new SolidBrush(_theme.Accent);
-            using var path = Shapes.Rounded(new RectangleF(barX, box.Y + (box.Height - barH) / 2, 3, barH), 1.5f);
-            g.FillPath(bar, path);
+            var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+            if (rtl) flags |= TextFormatFlags.RightToLeft | TextFormatFlags.Right;
+            var gap = Shapes.Scale(this, 10);
+            var textRect = rtl
+                ? new Rectangle((int)box.X + 4, 0, (int)squareRect.X - (int)box.X - gap - 4, Height)
+                : new Rectangle((int)squareRect.Right + gap, 0, (int)box.Right - (int)squareRect.Right - gap - 4, Height);
+            TextRenderer.DrawText(g, Text, Font, textRect, _selected ? _theme.Text : _theme.SubText, flags);
         }
-
-        var pad = Shapes.Scale(this, 14);
-        var glyphW = Shapes.Scale(this, 22);
-        var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
-        if (rtl) flags |= TextFormatFlags.RightToLeft | TextFormatFlags.Right;
-
-        var glyphRect = rtl
-            ? new Rectangle((int)box.Right - pad - glyphW, 0, glyphW, Height)
-            : new Rectangle((int)box.X + pad, 0, glyphW, Height);
-        var textRect = rtl
-            ? new Rectangle((int)box.X + 4, 0, glyphRect.X - (int)box.X - 10, Height)
-            : new Rectangle(glyphRect.Right + 6, 0, (int)box.Right - glyphRect.Right - 10, Height);
-
-        using (var glyphFont = new Font("Segoe MDL2 Assets", Font.Size, FontStyle.Regular))
-            TextRenderer.DrawText(g, _glyph, glyphFont, glyphRect, _selected ? _theme.Accent : _theme.Muted,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-
-        TextRenderer.DrawText(g, Text, Font, textRect, _selected ? _theme.Text : _theme.SubText, flags);
 
         if (Focused && ShowFocusCues)
         {
@@ -516,7 +531,7 @@ internal sealed class ChoiceBox : Control
         if (rtl) flags |= TextFormatFlags.Right | TextFormatFlags.RightToLeft;
         TextRenderer.DrawText(g, SelectedText, Font, textRect, color, flags);
 
-        using var glyph = new Font("Segoe MDL2 Assets", Font.Size * 0.8f);
+        using var glyph = SettingsTheme.IconFont(Font.Size * 0.8f);
         TextRenderer.DrawText(g, "", glyph, chevronRect, _theme.Muted,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
     }
@@ -552,6 +567,21 @@ internal sealed class BrandMark : Control
         AccessibleRole = AccessibleRole.StaticText;
     }
 
+    /// <summary>Recolhida, a marca mostra só o G medidor, centralizado.</summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public bool Collapsed
+    {
+        get => _collapsed;
+        set
+        {
+            if (_collapsed == value) return;
+            _collapsed = value;
+            Invalidate();
+        }
+    }
+
+    private bool _collapsed;
+
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
@@ -561,8 +591,9 @@ internal sealed class BrandMark : Control
         var rtl = RightToLeft == RightToLeft.Yes;
         var size = Shapes.Scale(this, 28);
         var pad = Shapes.Scale(this, 14);
-        var x = rtl ? Width - pad - size : pad;
+        var x = _collapsed ? (Width - size) / 2 : rtl ? Width - pad - size : pad;
         GaugelyMark.Draw(g, new RectangleF(x, (Height - size) / 2f, size, size), GaugelyMark.Blue);
+        if (_collapsed) return;
 
         var gap = Shapes.Scale(this, 10);
         var textRect = rtl
@@ -571,5 +602,513 @@ internal sealed class BrandMark : Control
         var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
         if (rtl) flags |= TextFormatFlags.Right;
         TextRenderer.DrawText(g, Text, Font, textRect, _theme.Text, flags);
+    }
+}
+
+
+/// <summary>
+/// Fork: o "?" de ajuda. Um círculo pequeno que recebe foco pelo teclado; o texto aparece no
+/// ToolTip da janela ao passar o mouse ou ao focar. O nome acessível é o próprio texto de ajuda.
+/// </summary>
+internal sealed class HelpGlyph : Control
+{
+    private readonly SettingsTheme _theme;
+    private bool _hover;
+
+    public HelpGlyph(SettingsTheme theme, string text)
+    {
+        _theme = theme;
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                 ControlStyles.Selectable | ControlStyles.ResizeRedraw, true);
+        TabStop = true;
+        Cursor = Cursors.Help;
+        AccessibleRole = AccessibleRole.HelpBalloon;
+        AccessibleName = text;
+        AccessibleDescription = text;
+        Size = new Size(18, 18);
+        Margin = new Padding(6, 1, 0, 0);
+    }
+
+    protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
+    protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+    protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.Clear(Parent?.BackColor ?? _theme.Surface);
+
+        var active = _hover || (Focused && ShowFocusCues);
+        var color = active ? _theme.Accent : _theme.Muted;
+        var d = Math.Min(Width, Height) - 2;
+        var circle = new RectangleF((Width - d) / 2f, (Height - d) / 2f, d, d);
+        using (var pen = new Pen(color, active ? 1.6f : 1.2f)) g.DrawEllipse(pen, circle);
+
+        using var font = SettingsTheme.UiFont(8f, FontStyle.Bold);
+        TextRenderer.DrawText(g, "?", font, Rectangle.Round(circle), color,
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+    }
+}
+
+/// <summary>Botão só com um glifo (o recolher da barra lateral), com teclado e foco.</summary>
+internal sealed class IconButton : Control
+{
+    private readonly SettingsTheme _theme;
+    private string _glyph;
+    private bool _hover;
+
+    public IconButton(SettingsTheme theme, string glyph, string accessibleName)
+    {
+        _theme = theme;
+        _glyph = glyph;
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                 ControlStyles.Selectable | ControlStyles.ResizeRedraw | ControlStyles.StandardClick, true);
+        TabStop = true;
+        Cursor = Cursors.Hand;
+        AccessibleRole = AccessibleRole.PushButton;
+        AccessibleName = accessibleName;
+        Size = new Size(36, 32);
+    }
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public string Glyph
+    {
+        get => _glyph;
+        set { _glyph = value; Invalidate(); }
+    }
+
+    protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
+    protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+    protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (e.KeyCode is Keys.Enter or Keys.Space)
+        {
+            OnClick(EventArgs.Empty);
+            e.Handled = true;
+        }
+
+        base.OnKeyDown(e);
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.Clear(Parent?.BackColor ?? _theme.Window);
+
+        var box = new RectangleF(1, 1, Width - 3, Height - 3);
+        if (_hover)
+        {
+            using var fill = new SolidBrush(_theme.Selected);
+            using var path = Shapes.Rounded(box, Shapes.Scale(this, 6));
+            g.FillPath(fill, path);
+        }
+
+        using (var font = SettingsTheme.IconFont(11f))
+            TextRenderer.DrawText(g, _glyph, font, ClientRectangle, _theme.SubText,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+
+        if (Focused && ShowFocusCues)
+        {
+            using var pen = new Pen(_theme.Text) { DashStyle = DashStyle.Dot };
+            g.DrawRectangle(pen, Rectangle.Round(RectangleF.Inflate(box, -1, -1)));
+        }
+    }
+}
+
+/// <summary>Como cada miniatura de um <see cref="TilePicker"/> é desenhada.</summary>
+internal enum TileArt { ThemeAuto, ThemeLight, ThemeDark, ModeFloating, ModeNotch }
+
+/// <summary>
+/// Fork: escolha por miniaturas clicáveis, no lugar de uma lista. Tem a mesma interface do
+/// <see cref="ChoiceBox"/> (Items, SelectedIndex, SelectedIndexChanged) e o mesmo teclado: setas
+/// esquerda e direita, Home e End trocam a escolha.
+/// </summary>
+internal sealed class TilePicker : Control
+{
+    private readonly SettingsTheme _theme;
+    private readonly List<(string Label, TileArt Art)> _tiles = [];
+    private int _selected = -1;
+    private int _hover = -1;
+    private int _tileWidth;
+    private List<TileOption>? _options;
+
+    public event EventHandler? SelectedIndexChanged;
+
+    /// <summary>Dica da janela: o nome completo da miniatura sob o mouse (o texto pode estar cortado).</summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public ToolTip? Tips { get; set; }
+
+    public TilePicker(SettingsTheme theme)
+    {
+        _theme = theme;
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                 ControlStyles.Selectable | ControlStyles.ResizeRedraw, true);
+        TabStop = true;
+        Cursor = Cursors.Hand;
+        AccessibleRole = AccessibleRole.Grouping;
+    }
+
+    public void Add(string label, TileArt art)
+    {
+        _tiles.Add((label, art));
+        _options = null;
+        UpdateSize();
+    }
+
+    private void UpdateSize()
+    {
+        Size = new Size(TileWidth * _tiles.Count + Gap * (_tiles.Count - 1) + 2, TileHeight + 2);
+        Invalidate();
+    }
+
+    /// <summary>
+    /// Largura de cada miniatura para caber em <paramref name="available"/>: a preferida quando
+    /// cabe; senão diminui até o mínimo (abaixo disso a linha é que deve ceder).
+    /// </summary>
+    internal static int TileWidthFor(int available, int gap, int count, int minimum, int preferred)
+    {
+        if (count <= 0) return preferred;
+        return Math.Clamp((available - 2 - gap * (count - 1)) / count, minimum, preferred);
+    }
+
+    /// <summary>Ajusta a largura das miniaturas ao espaço que a linha oferece.</summary>
+    public void FitTo(int available)
+    {
+        var width = TileWidthFor(available, Gap, _tiles.Count, Shapes.Scale(this, 52), Shapes.Scale(this, 92));
+        if (width == _tileWidth) return;
+        _tileWidth = width;
+        UpdateSize();
+    }
+
+    private int TileWidth => _tileWidth > 0 ? _tileWidth : Shapes.Scale(this, 92);
+    private int TileHeight => Shapes.Scale(this, 74);
+    private int Gap => Shapes.Scale(this, 8);
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public int SelectedIndex
+    {
+        get => _selected;
+        set
+        {
+            var clamped = _tiles.Count == 0 ? -1 : Math.Clamp(value, 0, _tiles.Count - 1);
+            if (clamped == _selected) return;
+            var old = _selected;
+            _selected = clamped;
+            Invalidate();
+            if (IsHandleCreated)
+            {
+                // Leitor de tela: a opção antiga perde o estado marcado, a nova o ganha. O índice vai
+                // em base 0: Control.AccessibilityNotifyClients já soma 1 ao chamar NotifyWinEvent
+                // (o filho 0 do MSAA é o próprio controle, por isso -1 aponta para o grupo).
+                if (old >= 0) AccessibilityNotifyClients(AccessibleEvents.StateChange, old);
+                AccessibilityNotifyClients(AccessibleEvents.StateChange, clamped);
+                AccessibilityNotifyClients(AccessibleEvents.Selection, clamped);
+                AccessibilityNotifyClients(AccessibleEvents.ValueChange, -1);
+            }
+
+            ShowFocusedTip();
+            SelectedIndexChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public string SelectedText => _selected >= 0 && _selected < _tiles.Count ? _tiles[_selected].Label : "";
+
+    protected override AccessibleObject CreateAccessibilityInstance() => new TileAccessible(this);
+
+    private TileOption Option(int index)
+    {
+        _options ??= [.. Enumerable.Range(0, _tiles.Count).Select(i => new TileOption(this, i))];
+        return _options[index];
+    }
+
+    /// <summary>O grupo: cada miniatura é um filho acessível (botão de opção) com nome e estado marcado.</summary>
+    private sealed class TileAccessible(TilePicker owner) : ControlAccessibleObject(owner)
+    {
+        public override string? Value { get => owner.SelectedText; set { } }
+        public override int GetChildCount() => owner._tiles.Count;
+        public override AccessibleObject? GetChild(int index) => index >= 0 && index < owner._tiles.Count ? owner.Option(index) : null;
+    }
+
+    private sealed class TileOption(TilePicker owner, int index) : AccessibleObject
+    {
+        public override string? Name { get => owner._tiles[index].Label; set { } }
+        public override AccessibleRole Role => AccessibleRole.RadioButton;
+        public override AccessibleObject? Parent => owner.AccessibilityObject;
+        public override Rectangle Bounds => owner.RectangleToScreen(owner.TileRect(index));
+        public override string? DefaultAction => "Select";
+        public override void DoDefaultAction() => owner.SelectedIndex = index;
+        public override void Select(AccessibleSelection flags) { owner.Focus(); owner.SelectedIndex = index; }
+
+        public override AccessibleStates State
+        {
+            get
+            {
+                var state = AccessibleStates.Selectable | AccessibleStates.Focusable;
+                if (!owner.Enabled) state |= AccessibleStates.Unavailable;
+                if (owner._selected == index) state |= AccessibleStates.Checked | AccessibleStates.Selected;
+                if (owner.Focused && owner._selected == index) state |= AccessibleStates.Focused;
+                return state;
+            }
+        }
+    }
+
+    /// <summary>Retângulo da miniatura <paramref name="index"/>, já espelhado quando o idioma é da direita para a esquerda.</summary>
+    private Rectangle TileRect(int index)
+    {
+        var slot = RightToLeft == RightToLeft.Yes ? _tiles.Count - 1 - index : index;
+        return new Rectangle(1 + slot * (TileWidth + Gap), 1, TileWidth, TileHeight);
+    }
+
+    private int HitTest(Point p)
+    {
+        for (var i = 0; i < _tiles.Count; i++)
+            if (TileRect(i).Contains(p)) return i;
+        return -1;
+    }
+
+    protected override void OnEnabledChanged(EventArgs e) { Cursor = Enabled ? Cursors.Hand : Cursors.Default; Invalidate(); base.OnEnabledChanged(e); }
+    protected override void OnMouseLeave(EventArgs e) { _hover = -1; Invalidate(); base.OnMouseLeave(e); }
+    protected override void OnGotFocus(EventArgs e) { Invalidate(); ShowFocusedTip(); base.OnGotFocus(e); }
+    protected override void OnLostFocus(EventArgs e) { Invalidate(); Tips?.Hide(this); base.OnLostFocus(e); }
+
+    /// <summary>
+    /// Pelo teclado não há passagem do mouse: quando o nome da opção focada está cortado
+    /// (reticências), a dica com o nome inteiro aparece logo abaixo da miniatura.
+    /// </summary>
+    private void ShowFocusedTip()
+    {
+        if (Tips is null || !Focused || _selected < 0 || _selected >= _tiles.Count) return;
+        var rect = TileRect(_selected);
+        var label = _tiles[_selected].Label;
+        if (TextRenderer.MeasureText(label, Font).Width <= rect.Width - 4) { Tips.Hide(this); return; }
+        Tips.Show(label, this, rect.X, rect.Bottom + Shapes.Scale(this, 2), 3000);
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        var hit = HitTest(e.Location);
+        if (hit != _hover)
+        {
+            _hover = hit;
+            Invalidate();
+            Tips?.SetToolTip(this, hit >= 0 ? _tiles[hit].Label : "");
+        }
+        base.OnMouseMove(e);
+    }
+
+    protected override void OnMouseDown(MouseEventArgs e)
+    {
+        Focus();
+        if (Enabled && HitTest(e.Location) is var hit and >= 0) SelectedIndex = hit;
+        base.OnMouseDown(e);
+    }
+
+    protected override bool IsInputKey(Keys keyData) =>
+        (keyData & Keys.KeyCode) is Keys.Left or Keys.Right or Keys.Home or Keys.End || base.IsInputKey(keyData);
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        // Na leitura da direita para a esquerda a primeira miniatura fica à direita: a seta inverte.
+        var step = RightToLeft == RightToLeft.Yes ? -1 : 1;
+        switch (e.KeyCode)
+        {
+            case Keys.Right: SelectedIndex = _selected + step; e.Handled = true; break;
+            case Keys.Left: SelectedIndex = _selected - step; e.Handled = true; break;
+            case Keys.Home: SelectedIndex = 0; e.Handled = true; break;
+            case Keys.End: SelectedIndex = _tiles.Count - 1; e.Handled = true; break;
+        }
+
+        base.OnKeyDown(e);
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.Clear(Parent?.BackColor ?? _theme.Surface);
+
+        var labelH = Shapes.Scale(this, 20);
+        for (var i = 0; i < _tiles.Count; i++)
+        {
+            var rect = TileRect(i);
+            var selected = i == _selected;
+            var art = new Rectangle(rect.X + 4, rect.Y + 4, rect.Width - 8, rect.Height - labelH - 6);
+
+            using (var path = Shapes.Rounded(rect, Shapes.Scale(this, 7)))
+            {
+                using (var fill = new SolidBrush(i == _hover && Enabled ? _theme.Selected : _theme.Input)) g.FillPath(fill, path);
+                using var pen = new Pen(selected ? _theme.Accent : _theme.Border, selected ? 2f : 1f);
+                g.DrawPath(pen, path);
+            }
+
+            Draw(g, art, _tiles[i].Art);
+
+            var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
+                        TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+            if (RightToLeft == RightToLeft.Yes) flags |= TextFormatFlags.RightToLeft;
+            TextRenderer.DrawText(g, _tiles[i].Label, Font, new Rectangle(rect.X + 2, rect.Bottom - labelH - 2, rect.Width - 4, labelH),
+                Enabled ? (selected ? _theme.Text : _theme.SubText) : _theme.Muted, flags);
+
+            if (selected && Focused && ShowFocusCues)
+            {
+                using var focus = new Pen(_theme.Text) { DashStyle = DashStyle.Dot };
+                g.DrawRectangle(focus, Rectangle.Inflate(rect, -3, -3));
+            }
+        }
+    }
+
+    /// <summary>Miniaturas esquemáticas: uma janela clara, uma escura, as duas divididas; a faixa no Notch e solta.</summary>
+    private void Draw(Graphics g, Rectangle r, TileArt art)
+    {
+        var radius = Shapes.Scale(this, 4);
+        var light = (Back: Color.FromArgb(243, 243, 243), Bar: Color.FromArgb(205, 205, 205), Accent: Color.FromArgb(0, 95, 184));
+        var dark = (Back: Color.FromArgb(36, 36, 38), Bar: Color.FromArgb(78, 78, 82), Accent: Color.FromArgb(76, 194, 255));
+
+        void Window(Rectangle area, (Color Back, Color Bar, Color Accent) c)
+        {
+            using var back = new SolidBrush(c.Back);
+            using var bar = new SolidBrush(c.Bar);
+            using var accent = new SolidBrush(c.Accent);
+            var line = Math.Max(2, area.Height / 8);
+            g.FillRectangle(back, area);
+            g.FillRectangle(bar, area.X + 4, area.Y + 4, area.Width / 2, line);
+            g.FillRectangle(bar, area.X + 4, area.Y + 4 + line * 2, area.Width * 2 / 3, line);
+            g.FillRectangle(accent, area.X + 4, area.Y + 4 + line * 4, area.Width / 3, line);
+        }
+
+        var state = g.Save();
+        using (var clip = Shapes.Rounded(r, radius))
+        {
+            g.SetClip(clip, CombineMode.Replace);
+            switch (art)
+            {
+                case TileArt.ThemeLight:
+                    Window(r, light);
+                    break;
+                case TileArt.ThemeDark:
+                    Window(r, dark);
+                    break;
+                case TileArt.ThemeAuto:
+                    Window(r, light);
+                    g.SetClip(new Rectangle(r.X + r.Width / 2, r.Y, r.Width - r.Width / 2, r.Height), CombineMode.Intersect);
+                    Window(r, dark);
+                    break;
+                default:
+                    // Tela em miniatura, com a faixa colada na borda (Notch) ou solta num canto.
+                    using (var screen = new SolidBrush(_theme.Dark ? Color.FromArgb(52, 56, 64) : Color.FromArgb(214, 222, 235)))
+                        g.FillRectangle(screen, r);
+                    var strip = art == TileArt.ModeNotch
+                        ? new Rectangle(r.Right - Math.Max(6, r.Width / 7), r.Y, Math.Max(6, r.Width / 7), r.Height)
+                        : new Rectangle(r.X + 6, r.Y + 6, Math.Max(8, r.Width / 7), r.Height / 2);
+                    using (var body = new SolidBrush(Color.FromArgb(24, 25, 28)))
+                    using (var edge = new Pen(_theme.Accent, 1.5f))
+                    {
+                        if (art == TileArt.ModeNotch)
+                        {
+                            g.FillRectangle(body, strip);
+                            g.DrawRectangle(edge, strip.X, strip.Y, strip.Width - 1, strip.Height - 1);
+                        }
+                        else
+                        {
+                            using var path = Shapes.Rounded(strip, strip.Width / 2f);
+                            g.FillPath(body, path);
+                            g.DrawPath(edge, path);
+                        }
+                    }
+
+                    break;
+            }
+        }
+
+        g.Restore(state);
+    }
+}
+
+/// <summary>
+/// Fork: linha clicável de largura inteira, "Configurações avançadas ›". O chevron aponta para o
+/// lado de leitura do idioma (espelhado na direita para a esquerda).
+/// </summary>
+internal sealed class LinkRow : Control
+{
+    private readonly SettingsTheme _theme;
+    private bool _hover;
+
+    public LinkRow(SettingsTheme theme, string text)
+    {
+        _theme = theme;
+        Text = text;
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                 ControlStyles.Selectable | ControlStyles.ResizeRedraw | ControlStyles.StandardClick, true);
+        TabStop = true;
+        Cursor = Cursors.Hand;
+        AccessibleRole = AccessibleRole.Link;
+        AccessibleName = text;
+        Height = 44;
+        Margin = Padding.Empty;
+    }
+
+    protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
+    protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+    protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+
+    protected override void OnClick(EventArgs e)
+    {
+        Focus();
+        base.OnClick(e);
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (e.KeyCode is Keys.Enter or Keys.Space)
+        {
+            OnClick(EventArgs.Empty);
+            e.Handled = true;
+        }
+
+        base.OnKeyDown(e);
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.Clear(Parent?.BackColor ?? _theme.Surface);
+
+        var box = new RectangleF(0, 1, Width - 1, Height - 2);
+        if (_hover)
+        {
+            using var fill = new SolidBrush(_theme.Selected);
+            using var path = Shapes.Rounded(box, Shapes.Scale(this, 6));
+            g.FillPath(fill, path);
+        }
+
+        var rtl = RightToLeft == RightToLeft.Yes;
+        var pad = Shapes.Scale(this, 10);
+        var chevronW = Shapes.Scale(this, 28);
+        var textRect = rtl
+            ? new Rectangle(chevronW + pad, 0, Width - chevronW - pad * 2, Height)
+            : new Rectangle(pad, 0, Width - chevronW - pad * 2, Height);
+        var chevronRect = rtl ? new Rectangle(pad, 0, chevronW, Height) : new Rectangle(Width - chevronW - pad, 0, chevronW, Height);
+
+        var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+        if (rtl) flags |= TextFormatFlags.Right | TextFormatFlags.RightToLeft;
+        TextRenderer.DrawText(g, Text, Font, textRect, _theme.Text, flags);
+
+        using (var glyph = SettingsTheme.IconFont(Font.Size * 0.85f))
+            TextRenderer.DrawText(g, rtl ? "" : "", glyph, chevronRect, _theme.Muted,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+
+        if (Focused && ShowFocusCues)
+        {
+            using var pen = new Pen(_theme.Text) { DashStyle = DashStyle.Dot };
+            g.DrawRectangle(pen, Rectangle.Round(RectangleF.Inflate(box, -1, -1)));
+        }
     }
 }

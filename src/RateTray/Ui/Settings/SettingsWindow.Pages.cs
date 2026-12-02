@@ -115,8 +115,9 @@ public sealed partial class SettingsWindow
         var basics = Section(stack, null);
         Row(basics, Loc.T("settings.widget.enabled"), Toggle(null, w.Enabled, v => w.Enabled = v), Loc.T("settings.widget.enabledHint"));
 
-        var mode = Choice(
-            [(nameof(ModoApresentacao.Flutuante), Loc.T("settings.widget.mode.floating")), (nameof(ModoApresentacao.Notch), Loc.T("settings.widget.mode.notch"))],
+        var mode = Tiles(
+            [(nameof(ModoApresentacao.Flutuante), Loc.T("settings.widget.mode.floating"), TileArt.ModeFloating),
+             (nameof(ModoApresentacao.Notch), Loc.T("settings.widget.mode.notch"), TileArt.ModeNotch)],
             w.Modo.ToString(), v => w.Modo = Enum.Parse<ModoApresentacao>(v));
         Row(basics, Loc.T("settings.widget.mode"), mode, Loc.T("settings.widget.modeHint"));
 
@@ -282,9 +283,10 @@ public sealed partial class SettingsWindow
         languages.AddRange(Loc.Available.Select(code => (code, Loc.DisplayName(code))));
         Row(basics, Loc.T("settings.language"), Choice(languages, _draft.Language, v => _draft.Language = v, 240),
             Loc.T("settings.languageHint"));
-        Row(basics, Loc.T("settings.theme"), Choice(
-            [("auto", Loc.T("settings.theme.auto")), ("light", Loc.T("settings.theme.light")), ("dark", Loc.T("settings.theme.dark"))],
-            _draft.Theme, v => _draft.Theme = v, 240), Loc.T("settings.themeHint"));
+        Row(basics, Loc.T("settings.theme"), Tiles(
+            [("auto", Loc.T("settings.theme.auto"), TileArt.ThemeAuto), ("light", Loc.T("settings.theme.light"), TileArt.ThemeLight),
+             ("dark", Loc.T("settings.theme.dark"), TileArt.ThemeDark)],
+            _draft.Theme, v => _draft.Theme = v), Loc.T("settings.themeHint"));
 
         var font = TextInput(_draft.FontFamily, v => _draft.FontFamily = string.IsNullOrWhiteSpace(v) ? "Segoe UI" : v.Trim(), 200);
         Row(basics, Loc.T("settings.fontFamily"), font);
@@ -481,6 +483,12 @@ public sealed partial class SettingsWindow
         Row(about, Loc.T("about.issues"), LinkTo(Loc.T("settings.updates.issuesLink"), AppInfo.IssuesUrl));
         Row(about, Loc.T("about.basedOn"), LinkTo("nowrap/rate-tray", AppInfo.UpstreamUrl));
 
+        // "Avançado" não tem item na barra lateral: abre por esta linha, no fim da página.
+        var more = Section(stack, null);
+        var advanced = new LinkRow(_theme, Loc.T("settings.advanced.open")) { Font = Font };
+        advanced.Click += (_, _) => OpenAdvanced();
+        Wide(more, advanced);
+
         return page;
     }
 
@@ -504,6 +512,21 @@ public sealed partial class SettingsWindow
     {
         var (page, stack) = NewPage(Loc.T("settings.nav.advanced"), Loc.T("settings.advanced.subtitle"));
 
+        // Volta para Atualizações, de onde esta página abre.
+        var back = new LinkLabel
+        {
+            Text = (SettingsTheme.RightToLeft ? "› " : "‹ ") + Loc.T("settings.back"),
+            AutoSize = true,
+            LinkColor = _theme.ChipText,
+            ActiveLinkColor = _theme.Accent,
+            VisitedLinkColor = _theme.ChipText,
+            Margin = new Padding(0, 0, 0, 6),
+            AccessibleName = Loc.T("settings.back"),
+        };
+        back.LinkClicked += (_, _) => CloseAdvanced();
+        stack.Controls.Add(back);
+        stack.Controls.SetChildIndex(back, 0);
+
         var polling = Section(stack, Loc.T("settings.advanced.polling"));
         Row(polling, Loc.T("settings.refresh"), Number(30, 3600, _draft.RefreshSeconds, v => _draft.RefreshSeconds = (int)v, 10),
             Loc.T("settings.refreshHint"));
@@ -524,7 +547,7 @@ public sealed partial class SettingsWindow
         pathRow.Controls.Add(browse);
         Row(claude, Loc.T("settings.claude.credentials"), pathRow);
         Row(claude, Loc.T("settings.claude.autoRefresh"), Toggle(null, _draft.Claude.AutoRefreshToken, v => _draft.Claude.AutoRefreshToken = v),
-            Loc.T("settings.claude.autoRefreshHint"));
+            Loc.T("settings.claude.autoRefreshHint"), visibleDescription: true);
 
         var timing = Section(stack, Loc.T("settings.advanced.timing"), Loc.T("settings.advanced.timingHint"));
         TimingRow(timing, "Claude", _draft.Claude.TimeoutSeconds, v => _draft.Claude.TimeoutSeconds = v, _draft.Claude.MinIntervalSeconds, v => _draft.Claude.MinIntervalSeconds = v, 0);

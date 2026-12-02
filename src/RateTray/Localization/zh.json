@@ -9,6 +9,7 @@
   "settings.openJson": "打开 settings.json",
   "settings.browse": "浏览…",
 
+  "settings.nav.home": "主页",
   "settings.nav.services": "服务",
   "settings.nav.tray": "托盘",
   "settings.nav.widget": "悬浮窗",
@@ -16,6 +17,14 @@
   "settings.nav.alerts": "提醒",
   "settings.nav.updates": "更新",
   "settings.nav.advanced": "高级",
+  "settings.advanced.open": "高级设置",
+  "settings.back": "返回",
+  "settings.sidebar.collapse": "折叠侧边栏",
+  "settings.sidebar.expand": "展开侧边栏",
+  "settings.home.subtitle": "打开此窗口时各服务的最近一次读数。此处不会发起任何查询。",
+  "settings.home.cachedError": "缓存读数 — {0}",
+  "settings.home.shortcuts": "前往",
+  "settings.home.open": "打开",
 
   "settings.services.subtitle": "每个服务商最多有两项：会用满并定期重置的订阅额度，以及用密钥读取的 API 支出。",
   "settings.services.vaultBanner": "密钥加密存储在 Windows 凭据管理器中，绝不会写入 settings.json",

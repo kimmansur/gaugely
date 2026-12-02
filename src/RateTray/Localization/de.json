@@ -9,6 +9,7 @@
   "settings.openJson": "settings.json öffnen",
   "settings.browse": "Durchsuchen…",
 
+  "settings.nav.home": "Start",
   "settings.nav.services": "Dienste",
   "settings.nav.tray": "Infobereich",
   "settings.nav.widget": "Schwebendes Widget",
@@ -16,6 +17,14 @@
   "settings.nav.alerts": "Warnungen",
   "settings.nav.updates": "Updates",
   "settings.nav.advanced": "Erweitert",
+  "settings.advanced.open": "Erweiterte Einstellungen",
+  "settings.back": "Zurück",
+  "settings.sidebar.collapse": "Seitenleiste einklappen",
+  "settings.sidebar.expand": "Seitenleiste ausklappen",
+  "settings.home.subtitle": "Die letzte Messung jedes Dienstes beim Öffnen dieses Fensters. Von hier wird nichts abgerufen.",
+  "settings.home.cachedError": "Zwischengespeicherter Wert — {0}",
+  "settings.home.shortcuts": "Gehe zu",
+  "settings.home.open": "Öffnen",
 
   "settings.services.subtitle": "Jeder Anbieter kann zwei Bereiche haben: das Abo-Kontingent, das sich füllt und wieder zurückgesetzt wird, und die API-Ausgaben, die mit einem Schlüssel abgefragt werden.",
   "settings.services.vaultBanner": "Schlüssel werden verschlüsselt in der Windows-Anmeldeinformationsverwaltung gespeichert — nie in settings.json",

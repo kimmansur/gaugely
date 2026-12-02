@@ -150,6 +150,32 @@ public sealed class SettingsTheme
         return new Font(SystemFonts.MessageBoxFont?.FontFamily ?? FontFamily.GenericSansSerif, size, style);
     }
 
+    private static string? _iconFamily;
+
+    /// <summary>Fonte dos glifos: Segoe Fluent Icons no Windows 11, Segoe MDL2 Assets no Windows 10.</summary>
+    public static Font IconFont(float size)
+    {
+        if (_iconFamily is not null) return new Font(_iconFamily, size, FontStyle.Regular);
+        foreach (var family in new[] { "Segoe Fluent Icons", "Segoe MDL2 Assets" })
+        {
+            try
+            {
+                var font = new Font(family, size, FontStyle.Regular);
+                if (font.Name == family)
+                {
+                    _iconFamily = family;
+                    return font;
+                }
+
+                font.Dispose();
+            }
+            catch (ArgumentException) { }
+        }
+
+        _iconFamily = "Segoe MDL2 Assets";
+        return new Font(_iconFamily, size, FontStyle.Regular);
+    }
+
     /// <summary>Árabe e outros idiomas da direita para a esquerda.</summary>
     public static bool RightToLeft => Loc.IsRightToLeft;
 }

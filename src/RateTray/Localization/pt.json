@@ -9,6 +9,7 @@
   "settings.openJson": "Abrir settings.json",
   "settings.browse": "Procurar…",
 
+  "settings.nav.home": "Início",
   "settings.nav.services": "Serviços",
   "settings.nav.tray": "Bandeja",
   "settings.nav.widget": "Faixa flutuante",
@@ -16,6 +17,14 @@
   "settings.nav.alerts": "Alertas",
   "settings.nav.updates": "Atualizações",
   "settings.nav.advanced": "Avançado",
+  "settings.advanced.open": "Configurações avançadas",
+  "settings.back": "Voltar",
+  "settings.sidebar.collapse": "Recolher a barra lateral",
+  "settings.sidebar.expand": "Expandir a barra lateral",
+  "settings.home.subtitle": "A última leitura de cada serviço quando esta janela foi aberta. Nada é consultado daqui.",
+  "settings.home.cachedError": "Leitura em cache — {0}",
+  "settings.home.shortcuts": "Ir para",
+  "settings.home.open": "Abrir",
 
   "settings.services.subtitle": "Cada fornecedor pode ter dois trilhos: a cota da assinatura, que enche e zera, e o gasto da API, lido com uma chave.",
   "settings.services.vaultBanner": "As chaves ficam criptografadas no Gerenciador de Credenciais do Windows — nunca no settings.json",
