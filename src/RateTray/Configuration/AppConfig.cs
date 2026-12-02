@@ -463,6 +463,20 @@ public sealed class WidgetOptions
     /// <summary>Fork: onde a reserva vale. Arquivo sem a chave carrega como <see cref="ReservaModo.Sempre"/>.</summary>
     public ReservaModo ReservaModo { get; set; } = ReservaModo.Sempre;
 
+    /// <summary>
+    /// Fork: modo compacto do Notch — a faixa fica recolhida numa pílula preta fina e só abre quando o
+    /// mouse para em cima (<see cref="CompactoAtrasoMs"/>). A reserva da borda passa a ser a da pílula,
+    /// nunca a da faixa aberta, que flutua por cima. Desligado por padrão; sem efeito fora do Notch.
+    /// </summary>
+    public bool Compacto { get; set; }
+
+    internal const int CompactoAtrasoMin = 500;
+    internal const int CompactoAtrasoMax = 1000;
+    internal const int CompactoAtrasoDefault = 700;
+
+    /// <summary>Fork: quanto o mouse fica parado na pílula para a faixa abrir, em ms (500–1000).</summary>
+    public int CompactoAtrasoMs { get; set; } = CompactoAtrasoDefault;
+
     /// <summary>Fork: forma do mostrador — gauge (arco em G), semicircle ou segmented.</summary>
     public string Dial { get; set; } = "gauge";
 
@@ -506,6 +520,7 @@ public sealed class WidgetOptions
 
         Monitor = Sane.Optional(Monitor);
         Dial = Ui.Dial.Name(Ui.Dial.Parse(Dial));
+        CompactoAtrasoMs = Math.Clamp(CompactoAtrasoMs, CompactoAtrasoMin, CompactoAtrasoMax);
 
         // Normaliza enum Modo
         if (!Enum.IsDefined(Modo)) Modo = ModoDefault;
