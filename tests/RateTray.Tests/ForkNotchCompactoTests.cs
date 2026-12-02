@@ -466,24 +466,158 @@ public class ForkNotchCompactoTests
     [Fact]
     public void Pilula_cabe_o_logo_e_e_mais_comprida_que_grossa()
     {
-        // A 0.9.6 tinha 7 × 44 px, preta e sem contorno: sumia na barra de tarefas escura. O logo
-        // precisa de pelo menos 12 px a 96 dpi para ser reconhecível.
-        var logo = CompactoMath.EspessuraPilula - 2 * CompactoMath.LogoPilulaFolga;
-        Assert.True(logo >= 12, $"logo {logo}");
+        // A 0.9.6 tinha 7 × 44 px, preta e sem contorno: sumia na barra de tarefas escura.
+        Assert.True(CompactoMath.LadoLogo((int)CompactoMath.EspessuraPilula, (int)CompactoMath.LogoPilulaFolga) >= CompactoMath.LogoPilulaMinimo);
         Assert.True(CompactoMath.ComprimentoPilula >= 3 * CompactoMath.EspessuraPilula);
         Assert.True(CompactoMath.EspessuraPilula <= 20, "a reserva da pílula continua discreta");
     }
 
+    [Theory]
+    [InlineData(0.6, 96)]
+    [InlineData(0.6, 120)]
+    [InlineData(0.8, 144)]
+    [InlineData(1.0, 96)]
+    [InlineData(1.0, 192)]
+    [InlineData(1.8, 96)]
+    [InlineData(1.8, 192)]
+    public void Pilula_em_qualquer_escala_e_dpi_tem_logo_legivel(double escala, int dpi)
+    {
+        // Hermes r1: na escala 0,6 a 96 dpi a pílula ficava com 11 px e o logo com 7 × 7.
+        var espessura = CompactoMath.PxPilula(CompactoMath.EspessuraPilula, escala, dpi);
+        var folga = CompactoMath.PxPilula(CompactoMath.LogoPilulaFolga, escala, dpi);
+        var lado = CompactoMath.LadoLogo(espessura, folga);
+        Assert.True(espessura >= Math.Round(CompactoMath.EspessuraPilula * dpi / 96.0), $"espessura {espessura}");
+        Assert.True(lado >= Math.Round(CompactoMath.LogoPilulaMinimo * dpi / 96.0), $"logo {lado}");
+        Assert.True(lado < espessura);
+        // e cresce com a escala da faixa acima da nominal
+        Assert.True(espessura >= Math.Round(CompactoMath.EspessuraPilula * escala * dpi / 96.0));
+    }
+
+    // Renderiza a pílula num bitmap, do jeito que o OnPaint faz, com um logo magenta de teste.
+    private static Bitmap Renderizar(BordaTela borda, bool abrindo, double escala = 1.0, int dpi = 96)
+    {
+        var e = CompactoMath.PxPilula(CompactoMath.EspessuraPilula, escala, dpi);
+        var c = CompactoMath.PxPilula(CompactoMath.ComprimentoPilula, escala, dpi);
+        var horizontal = borda is BordaTela.Topo or BordaTela.Base;
+        var tamanho = horizontal ? new Size(c, e) : new Size(e, c);
+        var bmp = new Bitmap(tamanho.Width, tamanho.Height);
+        using var g = Graphics.FromImage(bmp);
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        using var logo = new Bitmap(64, 64);
+        using (var gl = Graphics.FromImage(logo)) gl.Clear(Color.Magenta);
+        var pedidos = new List<int>();
+        WidgetForm.DesenharPilula(g, tamanho, borda, abrindo, CompactoMath.PxPilula(CompactoMath.LogoPilulaFolga, escala, dpi),
+            lado => { pedidos.Add(lado); return logo; });
+        Assert.Single(pedidos);
+        return bmp;
+    }
+
+    // O pixel mais claro (canal R) numa faixa de 2 px colada à borda indicada, no meio dela.
+    private static int ClaroNaBorda(Bitmap b, BordaTela lado)
+    {
+        var max = 0;
+        for (var k = 0; k < 2; k++)
+        {
+            var p = lado switch
+            {
+                BordaTela.Topo => new Point(b.Width / 2, k),
+                BordaTela.Base => new Point(b.Width / 2, b.Height - 1 - k),
+                BordaTela.Esquerda => new Point(k, b.Height / 2),
+                _ => new Point(b.Width - 1 - k, b.Height / 2),
+            };
+            max = Math.Max(max, b.GetPixel(p.X, p.Y).R);
+        }
+        return max;
+    }
+
+    private static BordaTela Oposta(BordaTela b) => b switch
+    {
+        BordaTela.Topo => BordaTela.Base,
+        BordaTela.Base => BordaTela.Topo,
+        BordaTela.Esquerda => BordaTela.Direita,
+        _ => BordaTela.Esquerda,
+    };
+
+    [Theory]
+    [InlineData(BordaTela.Topo)]
+    [InlineData(BordaTela.Base)]
+    [InlineData(BordaTela.Esquerda)]
+    [InlineData(BordaTela.Direita)]
+    public void Pilula_tem_contorno_so_nos_lados_de_fora(BordaTela borda)
+    {
+        using var b = Renderizar(borda, abrindo: false);
+        var fundo = WidgetForm.PilulaCor.R;
+        // lado colado na borda da tela: sem contorno
+        Assert.True(ClaroNaBorda(b, borda) <= fundo + 4, $"lado colado {ClaroNaBorda(b, borda)}");
+        // lado oposto: contorno inteiro, não cortado
+        Assert.True(ClaroNaBorda(b, Oposta(borda)) >= fundo + 15, $"lado de fora {ClaroNaBorda(b, Oposta(borda))}");
+        // as duas pontas ao longo da borda também têm contorno
+        var pontas = borda is BordaTela.Topo or BordaTela.Base
+            ? new[] { BordaTela.Esquerda, BordaTela.Direita }
+            : new[] { BordaTela.Topo, BordaTela.Base };
+        foreach (var p in pontas)
+            Assert.True(ClaroNaBorda(b, p) >= fundo + 15, $"ponta {p} {ClaroNaBorda(b, p)}");
+    }
+
+    [Theory]
+    [InlineData(BordaTela.Topo, 0.6, 96)]
+    [InlineData(BordaTela.Base, 1.0, 144)]
+    [InlineData(BordaTela.Esquerda, 1.8, 96)]
+    [InlineData(BordaTela.Direita, 0.6, 192)]
+    public void Pilula_desenha_o_logo_centrado_e_inteiro(BordaTela borda, double escala, int dpi)
+    {
+        using var b = Renderizar(borda, abrindo: false, escala, dpi);
+        var e = Math.Min(b.Width, b.Height);
+        var lado = CompactoMath.LadoLogo(e, CompactoMath.PxPilula(CompactoMath.LogoPilulaFolga, escala, dpi));
+        var x0 = (b.Width - lado) / 2;
+        var y0 = (b.Height - lado) / 2;
+        static bool Magenta(Color c) => c.R > 200 && c.B > 200 && c.G < 60;
+        // os quatro cantos internos do quadrado do logo e o centro são do logo: nada cortado
+        foreach (var (x, y) in new[] { (x0 + 1, y0 + 1), (x0 + lado - 2, y0 + 1), (x0 + 1, y0 + lado - 2), (x0 + lado - 2, y0 + lado - 2), (b.Width / 2, b.Height / 2) })
+            Assert.True(Magenta(b.GetPixel(x, y)), $"({x},{y}) = {b.GetPixel(x, y)}");
+        // e fora do quadrado, no eixo comprido, é fundo
+        var fora = b.Width > b.Height ? new Point(Math.Max(1, x0 - 3), b.Height / 2) : new Point(b.Width / 2, Math.Max(1, y0 - 3));
+        Assert.False(Magenta(b.GetPixel(fora.X, fora.Y)));
+    }
+
+    [Theory]
+    [InlineData(BordaTela.Topo)]
+    [InlineData(BordaTela.Direita)]
+    public void Contorno_clareia_ao_abrir_e_volta_ao_recolher(BordaTela borda)
+    {
+        using var recolhida = Renderizar(borda, abrindo: false);
+        using var abrindo = Renderizar(borda, abrindo: true);
+        using var deVolta = Renderizar(borda, abrindo: false);
+        var fora = Oposta(borda);
+        Assert.True(ClaroNaBorda(abrindo, fora) > ClaroNaBorda(recolhida, fora) + 20);
+        Assert.Equal(ClaroNaBorda(recolhida, fora), ClaroNaBorda(deVolta, fora));
+    }
+
     [Fact]
-    public void Pilula_desenha_contorno_e_logo_sem_mexer_na_reserva()
+    public void Entrar_e_sair_de_Abrindo_avisa_mudanca_para_repintar_o_contorno()
+    {
+        // TickCompacto só chama AplicarGeometria (que invalida) quando Atualizar devolve true.
+        var m = Nova();
+        Assert.True(m.Atualizar(AlvoCursor.Dentro, P, false, 0));
+        Assert.Equal(EstadoCompacto.Abrindo, m.Estado);
+        Assert.True(m.Atualizar(AlvoCursor.Fora, Longe, false, 100));
+        Assert.Equal(EstadoCompacto.Recolhido, m.Estado);
+    }
+
+    [Fact]
+    public void Troca_de_estado_e_de_dpi_repintam_a_pilula()
     {
         var fonte = File.ReadAllText(Fonte("src/RateTray/Ui/WidgetForm.cs"));
-        var corpo = Corpo(fonte, "void DesenharPilula(");
-        Assert.Contains("DrawPath", corpo);
-        Assert.Contains("LogoPilula(", corpo);
+        // OnPaint desenha a pílula pelo mesmo método que os testes acima renderizam
+        Assert.Contains("DesenharPilula(g);", Corpo(fonte, "void OnPaint("));
+        // AplicarGeometria (chamada a cada troca Recolhido/Abrindo/Aberta) invalida a janela
+        Assert.Contains("Invalidate();", Corpo(fonte, "void AplicarGeometria("));
+        // o desenho não mexe na reserva da borda
+        var corpo = Corpo(fonte, "static void DesenharPilula(");
         Assert.DoesNotContain("_appBar", corpo);
         Assert.DoesNotContain("Relayout", corpo);
-        Assert.Contains("DesenharPilula(g);", Corpo(fonte, "void OnPaint("));
+        // o cache do logo é por tamanho: DPI/escala novos refazem o bitmap
+        Assert.Contains("atual.Width == lado", Corpo(fonte, "Bitmap? LogoPilula("));
     }
 
     private static string Fonte(string relativo)

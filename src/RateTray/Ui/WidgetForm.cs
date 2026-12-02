@@ -79,9 +79,9 @@ public sealed class WidgetForm : Form
     private Rectangle _faixaAberta;
     private Rectangle _pilula;
     private bool _trocandoCompacto;
-    private static readonly Color PilulaCor = Color.FromArgb(24, 24, 27);
-    private static readonly Color PilulaContorno = Color.FromArgb(78, 78, 84);
-    private static readonly Color PilulaContornoAbrindo = Color.FromArgb(150, 150, 158);
+    internal static readonly Color PilulaCor = Color.FromArgb(24, 24, 27);
+    internal static readonly Color PilulaContorno = Color.FromArgb(78, 78, 84);
+    internal static readonly Color PilulaContornoAbrindo = Color.FromArgb(150, 150, 158);
     private Bitmap? _pilulaLogo;   // o ícone do app no tamanho da pílula; refeito quando o tamanho muda
 
     public WidgetForm(AppConfig config, Palette palette)
@@ -152,6 +152,7 @@ public sealed class WidgetForm : Form
     private Color BorderColor => Dark ? Color.FromArgb(54, 58, 67) : Color.FromArgb(214, 219, 228);
 
     private int Px(double value) => (int)Math.Round(value * _config.Widget.Scale * (_dpi / 96.0));
+    private int PxPilula(double value) => CompactoMath.PxPilula(value, _config.Widget.Scale, _dpi);
 
     private bool IsNotch => _config.Widget.Modo == ModoApresentacao.Notch;
 
@@ -249,7 +250,7 @@ public sealed class WidgetForm : Form
             // reserva antiga), cujo limite já exclui a barra de tarefas na mesma borda.
             var noCanto = AppBarMath.NoCanto(_config.Widget.FracaoBorda);
             // Compacto: a reserva é a da pílula, não a da faixa aberta (que flutua por cima).
-            var espessuraFaixa = CompactoMath.EspessuraReservada(CompactoAtivo, AppBarMath.Thickness(layout.WidgetBounds, _config.Widget.Borda), Px(CompactoMath.EspessuraPilula));
+            var espessuraFaixa = CompactoMath.EspessuraReservada(CompactoAtivo, AppBarMath.Thickness(layout.WidgetBounds, _config.Widget.Borda), PxPilula(CompactoMath.EspessuraPilula));
             var espessura = AppBarMath.EspessuraReserva(_config.Widget.ReservaModo, noCanto, espessuraFaixa);
             if (opcaoReserva && _appBar.Reserve(Handle, _config.Widget.Borda, screen.Bounds, espessura) is { } reservado)
             {
@@ -263,7 +264,7 @@ public sealed class WidgetForm : Form
             }
 
             _faixaAberta = layout.WidgetBounds;
-            _pilula = CompactoMath.Pilula(_faixaAberta, _config.Widget.Borda, Px(CompactoMath.EspessuraPilula), Px(CompactoMath.ComprimentoPilula));
+            _pilula = CompactoMath.Pilula(_faixaAberta, _config.Widget.Borda, PxPilula(CompactoMath.EspessuraPilula), PxPilula(CompactoMath.ComprimentoPilula));
             SincronizarCompacto();
             AplicarGeometria();
         }
@@ -559,21 +560,29 @@ public sealed class WidgetForm : Form
     /// encostado na borda sai da janela) e o logo do app no meio, para se achar onde parar o mouse.
     /// O contorno clareia enquanto a espera para abrir corre.
     /// </summary>
-    private void DesenharPilula(Graphics g)
+    private void DesenharPilula(Graphics g) =>
+        DesenharPilula(g, ClientSize, _config.Widget.Borda, _compacto.Estado == EstadoCompacto.Abrindo,
+            PxPilula(CompactoMath.LogoPilulaFolga), LogoPilula);
+
+    /// <summary>
+    /// O desenho da pílula, sem estado da janela, para os testes renderizarem em bitmap cada borda,
+    /// escala e estado.
+    /// </summary>
+    internal static void DesenharPilula(Graphics g, Size tamanho, BordaTela borda, bool abrindo, int folga, Func<int, Bitmap?> logo)
     {
         using (var fundo = new SolidBrush(PilulaCor))
-            g.FillRectangle(fundo, ClientRectangle);   // o Region já deu a forma de pílula
+            g.FillRectangle(fundo, new Rectangle(Point.Empty, tamanho));   // o Region já deu a forma de pílula
 
-        var raio = Math.Max(1, Math.Min(Width, Height) / 2);
-        var dentro = new Size(Math.Max(1, Width - 1), Math.Max(1, Height - 1));
-        using (var forma = Rounded(CompactoMath.ContornoLocal(dentro, _config.Widget.Borda, raio), raio))
-        using (var caneta = new Pen(_compacto.Estado == EstadoCompacto.Abrindo ? PilulaContornoAbrindo : PilulaContorno))
+        var raio = Math.Max(1, Math.Min(tamanho.Width, tamanho.Height) / 2);
+        var dentro = new Size(Math.Max(1, tamanho.Width - 1), Math.Max(1, tamanho.Height - 1));
+        using (var forma = Rounded(CompactoMath.ContornoLocal(dentro, borda, raio), raio))
+        using (var caneta = new Pen(abrindo ? PilulaContornoAbrindo : PilulaContorno))
             g.DrawPath(caneta, forma);
 
-        var lado = Math.Min(Width, Height) - 2 * Px(CompactoMath.LogoPilulaFolga);
-        if (lado < 6 || LogoPilula(lado) is not { } logo) return;
+        var lado = CompactoMath.LadoLogo(Math.Min(tamanho.Width, tamanho.Height), folga);
+        if (lado < 6 || logo(lado) is not { } img) return;
         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-        g.DrawImage(logo, new Rectangle((Width - lado) / 2, (Height - lado) / 2, lado, lado));
+        g.DrawImage(img, new Rectangle((tamanho.Width - lado) / 2, (tamanho.Height - lado) / 2, lado, lado));
     }
 
     private Bitmap? LogoPilula(int lado)

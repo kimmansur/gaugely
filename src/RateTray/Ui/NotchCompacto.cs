@@ -184,6 +184,20 @@ internal static class CompactoMath
     public const double EspessuraPilula = 18;
     public const double ComprimentoPilula = 72;
     public const double LogoPilulaFolga = 3;    // de cada lado do logo, na espessura
+    public const double LogoPilulaMinimo = 12;  // px a 96 dpi: abaixo disso o logo não se reconhece
+
+    /// <summary>
+    /// Escala da pílula: a da faixa, mas nunca abaixo da nominal. Na escala mínima (0,6) a pílula
+    /// teria 11 px e o logo 7 px — ilegível, e a pílula deixa de servir para ser achada.
+    /// </summary>
+    public static double EscalaPilula(double escalaFaixa) => Math.Max(1.0, escalaFaixa);
+
+    /// <summary>Medida da pílula em px de tela: valor a 96 dpi × <see cref="EscalaPilula"/> × dpi.</summary>
+    public static int PxPilula(double valor, double escalaFaixa, int dpi) =>
+        (int)Math.Round(valor * EscalaPilula(escalaFaixa) * (dpi / 96.0));
+
+    /// <summary>Lado do logo dentro da pílula de <paramref name="espessura"/> px, com a folga dos dois lados.</summary>
+    public static int LadoLogo(int espessura, int folga) => Math.Max(0, espessura - 2 * folga);
 
     /// <summary>
     /// A pílula: centrada ao longo da borda no mesmo lugar da faixa aberta, encostada na mesma borda,
