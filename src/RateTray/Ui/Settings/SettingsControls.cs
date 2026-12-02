@@ -812,6 +812,7 @@ internal sealed class TilePicker : Control
                 AccessibilityNotifyClients(AccessibleEvents.ValueChange, -1);
             }
 
+            ShowFocusedTip();
             SelectedIndexChanged?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -873,8 +874,21 @@ internal sealed class TilePicker : Control
 
     protected override void OnEnabledChanged(EventArgs e) { Cursor = Enabled ? Cursors.Hand : Cursors.Default; Invalidate(); base.OnEnabledChanged(e); }
     protected override void OnMouseLeave(EventArgs e) { _hover = -1; Invalidate(); base.OnMouseLeave(e); }
-    protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
-    protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+    protected override void OnGotFocus(EventArgs e) { Invalidate(); ShowFocusedTip(); base.OnGotFocus(e); }
+    protected override void OnLostFocus(EventArgs e) { Invalidate(); Tips?.Hide(this); base.OnLostFocus(e); }
+
+    /// <summary>
+    /// Pelo teclado não há passagem do mouse: quando o nome da opção focada está cortado
+    /// (reticências), a dica com o nome inteiro aparece logo abaixo da miniatura.
+    /// </summary>
+    private void ShowFocusedTip()
+    {
+        if (Tips is null || !Focused || _selected < 0 || _selected >= _tiles.Count) return;
+        var rect = TileRect(_selected);
+        var label = _tiles[_selected].Label;
+        if (TextRenderer.MeasureText(label, Font).Width <= rect.Width - 4) { Tips.Hide(this); return; }
+        Tips.Show(label, this, rect.X, rect.Bottom + Shapes.Scale(this, 2), 3000);
+    }
 
     protected override void OnMouseMove(MouseEventArgs e)
     {

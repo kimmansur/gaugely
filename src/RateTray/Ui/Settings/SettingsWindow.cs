@@ -488,6 +488,22 @@ public sealed partial class SettingsWindow : Form
                 child.Width = width - stack.Padding.Horizontal;
             if (child is Label { AutoSize: true } label)
                 label.MaximumSize = new Size(width - stack.Padding.Horizontal, 0);
+            // Título de seção com "?": o título fica com o que sobra e quebra em vez de ser cortado.
+            if (child is FlowLayoutPanel { Tag: "header" } header)
+            {
+                var others = header.Controls.Cast<Control>().Where(c => c is not Label).Sum(c => c.Width + c.Margin.Horizontal);
+                foreach (var title in header.Controls.OfType<Label>())
+                    title.MaximumSize = new Size(Math.Max(Shapes.Scale(this, 40), width - stack.Padding.Horizontal - header.Margin.Horizontal - others - title.Margin.Horizontal), 0);
+            }
+
+            // Aqui a grade já tem a largura final da página: a partir daqui ela mede os rótulos em
+            // qualquer largura, mesmo abaixo do limiar que protege a largura provisória.
+            if (child is CardPanel card)
+                foreach (var grid in card.Controls.OfType<TableLayoutPanel>())
+                {
+                    _textsReady.Add(grid);
+                    if (_rowTexts.TryGetValue(grid, out var rows)) FitTexts(grid, rows);
+                }
         }
 
         stack.PerformLayout();
@@ -511,6 +527,7 @@ public sealed partial class SettingsWindow : Form
                 AutoSizeMode = AutoSizeMode.GrowAndShrink,
                 BackColor = _theme.Window,
                 Margin = new Padding(0, 14, 0, 6),
+                Tag = "header",
             };
             header.Controls.Add(new Label
             {
@@ -670,8 +687,9 @@ public sealed partial class SettingsWindow : Form
     private void FitTexts(TableLayoutPanel grid, List<(Control Text, Label Caption, Label? Description)> rows)
     {
         // Antes de a grade ganhar a largura da página (ainda com o tamanho padrão), qualquer limite
-        // espreme os rótulos e a linha fica com essa altura. A primeira medida espera a largura de
-        // verdade; dali em diante, toda mudança mede de novo, mesmo estreitando abaixo disso.
+        // espreme os rótulos e a linha fica com essa altura. A grade fica "pronta" quando FitWidth
+        // lhe dá a largura final da página (qualquer que seja, mesmo estreita) ou, fora de uma
+        // página, quando passa do limiar; dali em diante, toda mudança mede de novo.
         if (grid.ClientSize.Width <= 0) return;
         if (!_textsReady.Contains(grid))
         {
@@ -725,6 +743,10 @@ public sealed partial class SettingsWindow : Form
                     break;
                 case ChoiceBox or TextBoxBase or NumericUpDown:
                     control.Width = Math.Min(preferred, allowed);
+                    break;
+                case Label { AutoSize: true } status:
+                    // Estado do serviço no Início: até dois terços da linha, sem passar do teto original.
+                    status.MaximumSize = new Size(Math.Min(Shapes.Scale(this, 460), Math.Max(allowed, grid.ClientSize.Width * 2 / 3)), 0);
                     break;
                 case FlowLayoutPanel flow when box is not null:
                     // Caixa + botão: numa linha só, na metade da linha; quem cede espaço é a caixa.
