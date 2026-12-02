@@ -154,8 +154,13 @@ internal sealed class VigiaCartao
 
     private long? _foraDesde;
 
-    /// <summary>MouseLeave da faixa: esconder o cartão já?</summary>
-    public static bool EsconderAoSairDaFaixa(bool compacto) => !compacto;
+    /// <summary>
+    /// O anel sob o cursor sumiu (Group = null): esconder o cartão já? Sim fora do compacto (como
+    /// antes) e, no compacto, se o cursor ainda está na faixa (foi para um vão entre anéis — senão o
+    /// vigia, que conta a faixa toda como "dentro", deixaria o cartão do anel anterior preso). A graça
+    /// fica só para a travessia de fora da faixa rumo ao cartão.
+    /// </summary>
+    public static bool EsconderAoSairDoAnel(bool compacto, bool cursorNaFaixa) => !compacto || cursorNaFaixa;
 
     /// <summary>Tique do vigia: <paramref name="dentro"/> = cursor na faixa ou no cartão.</summary>
     public bool Esconder(bool compacto, bool dentro, long agoraMs)
