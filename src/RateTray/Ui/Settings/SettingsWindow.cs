@@ -642,6 +642,7 @@ public sealed partial class SettingsWindow : Form
     }
 
     private readonly Dictionary<TableLayoutPanel, List<(Control Text, Label Caption, Label? Description)>> _rowTexts = [];
+    private readonly HashSet<TableLayoutPanel> _textsReady = [];
 
     /// <summary>
     /// Rótulo e descrição ficam com a largura real da coluna de texto, que é a linha menos a coluna
@@ -669,8 +670,14 @@ public sealed partial class SettingsWindow : Form
     private void FitTexts(TableLayoutPanel grid, List<(Control Text, Label Caption, Label? Description)> rows)
     {
         // Antes de a grade ganhar a largura da página (ainda com o tamanho padrão), qualquer limite
-        // espreme os rótulos e a linha fica com essa altura. Só mede com largura de verdade.
-        if (grid.ClientSize.Width < Shapes.Scale(this, 320)) return;
+        // espreme os rótulos e a linha fica com essa altura. A primeira medida espera a largura de
+        // verdade; dali em diante, toda mudança mede de novo, mesmo estreitando abaixo disso.
+        if (grid.ClientSize.Width <= 0) return;
+        if (!_textsReady.Contains(grid))
+        {
+            if (grid.ClientSize.Width < Shapes.Scale(this, 320)) return;
+            _textsReady.Add(grid);
+        }
         // Controles entram sem posição explícita: GetColumn devolve −1; a posição efetiva vem do
         // GetPositionFromControl.
         var controls = grid.Controls.Cast<Control>()
