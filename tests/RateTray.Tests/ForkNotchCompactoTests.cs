@@ -331,11 +331,12 @@ public class ForkNotchCompactoTests
     }
 
     [Theory]
-    [InlineData(EstadoCompacto.Abrindo)]
-    [InlineData(EstadoCompacto.Aberto)]
-    [InlineData(EstadoCompacto.Fechando)]
-    public void Relayout_no_compacto_mantem_o_estado_e_o_timer(EstadoCompacto estado)
+    [InlineData((int)EstadoCompacto.Abrindo)]
+    [InlineData((int)EstadoCompacto.Aberto)]
+    [InlineData((int)EstadoCompacto.Fechando)]
+    public void Relayout_no_compacto_mantem_o_estado_e_o_timer(int estadoInt)   // int: EstadoCompacto é internal e o teste é public
     {
+        var estado = (EstadoCompacto)estadoInt;
         var m = Nova(700);
         Levar(m, estado);
         Assert.True(m.Sincronizar(compactoAtivo: true));
@@ -343,11 +344,12 @@ public class ForkNotchCompactoTests
     }
 
     [Theory]
-    [InlineData(EstadoCompacto.Abrindo)]
-    [InlineData(EstadoCompacto.Aberto)]
-    [InlineData(EstadoCompacto.Fechando)]
-    public void Qualquer_estado_fora_do_compacto_reinicia(EstadoCompacto estado)
+    [InlineData((int)EstadoCompacto.Abrindo)]
+    [InlineData((int)EstadoCompacto.Aberto)]
+    [InlineData((int)EstadoCompacto.Fechando)]
+    public void Qualquer_estado_fora_do_compacto_reinicia(int estadoInt)   // int: EstadoCompacto é internal e o teste é public
     {
+        var estado = (EstadoCompacto)estadoInt;
         var m = Nova(700);
         Levar(m, estado);
         Assert.False(m.Sincronizar(compactoAtivo: false));
