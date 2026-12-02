@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Code signing policy — Gaugely</title>
+  <meta name="description" content="How Gaugely releases are built and signed, and who approves them.">
+  <link rel="canonical" href="https://kimmansur.github.io/gaugely/code-signing/">
+  <link rel="alternate" hreflang="en" href="https://kimmansur.github.io/gaugely/code-signing/">
+  <link rel="alternate" hreflang="pt-BR" href="https://kimmansur.github.io/gaugely/pt/code-signing/">
+  <link rel="icon" href="../assets/img/icon.png">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="../"><img src="../assets/img/icon.png" alt="" width="32" height="32">Gaugely</a>
+      <nav class="lang" aria-label="Language">
+        <a href="../code-signing/" lang="en" aria-current="page">English</a>
+        <a href="../pt/code-signing/" lang="pt-BR">Português</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Code signing policy</h1>
+      <p class="lead">Free code signing provided by <a href="https://about.signpath.io/">SignPath.io</a>, certificate by <a href="https://signpath.org/">SignPath Foundation</a>.</p>
+      <p class="note"><strong>Status:</strong> Gaugely is applying to the SignPath Foundation program. Until it is approved, releases are not signed; check each download against <code>SHA256SUMS.txt</code> as described on the <a href="../#install">install</a> section.</p>
+
+      <section aria-labelledby="what">
+        <h2 id="what">What gets signed</h2>
+        <p>Only <code>Gaugely.exe</code> built by the <a href="https://github.com/kimmansur/gaugely/blob/main/.github/workflows/release.yml">release workflow</a> of this repository, from a version tag, after the unit and end-to-end tests pass. Nothing built on a personal machine is signed. Gaugely contains no third-party binaries; the libraries it uses come from the .NET runtime.</p>
+      </section>
+
+      <section aria-labelledby="team">
+        <h2 id="team">Team roles</h2>
+        <ul class="checks">
+          <li><strong>Committers and reviewers:</strong> <a href="https://github.com/kimmansur">kimmansur</a> (maintainer). Outside contributions arrive as pull requests and are reviewed before merging.</li>
+          <li><strong>Approvers:</strong> <a href="https://github.com/kimmansur">kimmansur</a>. Every signing request is approved by hand.</li>
+        </ul>
+        <p class="fine">Gaugely is a fork of <a href="https://github.com/nowrap/rate-tray">RateTray</a> by nowrap, who has no role in signing Gaugely releases.</p>
+      </section>
+
+      <section aria-labelledby="privacy">
+        <h2 id="privacy">Privacy</h2>
+        <p>This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Details are in the <a href="../privacy/">privacy policy</a>.</p>
+      </section>
+    </main>
+
+    <footer>
+      <a href="https://github.com/kimmansur/gaugely">GitHub</a> ·
+      <a href="../privacy/">Privacy</a> ·
+      <a href="../code-signing/">Code signing</a> ·
+      <a href="https://github.com/kimmansur/gaugely/blob/main/SECURITY.md">Security</a> ·
+      MIT license
+    </footer>
+  </div>
+</body>
+</html>

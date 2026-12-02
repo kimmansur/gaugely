@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy — Gaugely</title>
+  <meta name="description" content="What Gaugely stores on your PC and what it sends, to which service, and when.">
+  <link rel="canonical" href="https://kimmansur.github.io/gaugely/privacy/">
+  <link rel="alternate" hreflang="en" href="https://kimmansur.github.io/gaugely/privacy/">
+  <link rel="alternate" hreflang="pt-BR" href="https://kimmansur.github.io/gaugely/pt/privacy/">
+  <link rel="icon" href="../assets/img/icon.png">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="../"><img src="../assets/img/icon.png" alt="" width="32" height="32">Gaugely</a>
+      <nav class="lang" aria-label="Language">
+        <a href="../privacy/" lang="en" aria-current="page">English</a>
+        <a href="../pt/privacy/" lang="pt-BR">Português</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Privacy policy</h1>
+      <p class="lead">Gaugely runs only on your PC. It has no account, no telemetry, no crash reporting and no server of ours.</p>
+      <p><strong>This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.</strong> Each request below happens only because you enabled that service or saved its key.</p>
+
+      <section aria-labelledby="stored">
+        <h2 id="stored">What stays on your PC</h2>
+        <ul class="checks">
+          <li><strong>Settings and last readings</strong> in <code>%APPDATA%\Gaugely\</code> (<code>settings.json</code>, <code>cache.json</code>). The cache holds only numbers, plan names and reset times, never a key or token.</li>
+          <li><strong>API keys</strong> in the Windows Credential Manager, encrypted by Windows for your account, under names starting with <code>Gaugely/</code>. They are never written to a file.</li>
+          <li><strong>Sign-in files of other tools</strong> are only read: <code>.claude\.credentials.json</code> (Claude Code) and <code>.codex\auth.json</code> (Codex). The Claude file is written only if you turn on token refresh.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="sent">
+        <h2 id="sent">What is sent, and where</h2>
+        <p>Every address is fixed in the code. Requests that carry a key never follow redirects, so a key cannot be carried to another host.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Destination</th><th>When</th><th>What is sent</th></tr></thead>
+              <tbody>
+              <tr><td><code>api.anthropic.com/api/oauth/usage</code></td><td>Claude is enabled</td><td>Your Claude OAuth token</td></tr>
+              <tr><td><code>platform.claude.com/v1/oauth/token</code></td><td>Only if you turn on token refresh and the token has expired</td><td>Your Claude refresh token</td></tr>
+              <tr><td><code>api.kimi.com/coding/v1/usages</code></td><td>A Kimi Code key is saved</td><td>That key</td></tr>
+              <tr><td><code>api.moonshot.ai/v1/users/me/balance</code></td><td>A Kimi platform key is saved</td><td>That key</td></tr>
+              <tr><td><code>api.z.ai/api/monitor/usage/quota/limit</code></td><td>A Z.ai key is saved</td><td>That key</td></tr>
+              <tr><td><code>openrouter.ai/api/v1/credits, /key</code></td><td>An OpenRouter key is saved</td><td>That key</td></tr>
+              <tr><td><code>api.anthropic.com/v1/organizations/…</code></td><td>An Anthropic Admin key is saved</td><td>That key</td></tr>
+              <tr><td><code>api.openai.com/v1/organization/…</code></td><td>An OpenAI Admin key is saved</td><td>That key</td></tr>
+              <tr><td><code>api.deepseek.com/user/balance</code></td><td>A DeepSeek key is saved</td><td>That key</td></tr>
+              <tr><td><code>api.experientiallabs.ai/api/v1/credits, /key</code></td><td>An Experiential Labs key is saved</td><td>That key</td></tr>
+              <tr><td><code>api.github.com/repos/kimmansur/gaugely/…</code></td><td>Update check (off by default) or the About buttons</td><td>Nothing: no token, no identifier</td></tr>
+              </tbody>
+            </table>
+          </div>
+        <p>Codex and Antigravity use no network from Gaugely: it starts the local <code>codex</code> and <code>agy</code> programs and reads their output. What those programs do is governed by their own vendors.</p>
+      </section>
+
+      <section aria-labelledby="third">
+        <h2 id="third">The services themselves</h2>
+        <p>When Gaugely asks a service for your usage, that service handles the request under its own privacy policy, as it would for any other client you use with the same key.</p>
+      </section>
+
+      <section aria-labelledby="contact">
+        <h2 id="contact">Changes and contact</h2>
+        <p>This page changes only together with the code, and its history is public in the <a href="https://github.com/kimmansur/gaugely/commits/main/site/privacy">repository</a>. The full technical list is in the <a href="https://github.com/kimmansur/gaugely/blob/main/SECURITY.md">security notes</a>. Questions: <a href="https://github.com/kimmansur/gaugely/issues">open an issue</a>.</p>
+        <p class="fine">Last updated: 2 December 2026.</p>
+      </section>
+    </main>
+
+    <footer>
+      <a href="https://github.com/kimmansur/gaugely">GitHub</a> ·
+      <a href="../privacy/">Privacy</a> ·
+      <a href="../code-signing/">Code signing</a> ·
+      <a href="https://github.com/kimmansur/gaugely/blob/main/SECURITY.md">Security</a> ·
+      MIT license
+    </footer>
+  </div>
+</body>
+</html>
