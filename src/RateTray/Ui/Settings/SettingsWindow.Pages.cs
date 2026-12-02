@@ -138,6 +138,13 @@ public sealed partial class SettingsWindow
             w.ReservaModo.ToString(), v => w.ReservaModo = Enum.Parse<ReservaModo>(v), width: 240);
         Row(basics, Loc.T("settings.widget.reserveMode"), reserveMode);
 
+        var compact = Toggle(null, w.Compacto, v => w.Compacto = v);
+        Row(basics, Loc.T("settings.widget.compact"), compact, Loc.T("settings.widget.compactHint"));
+
+        var compactDelay = Number(WidgetOptions.CompactoAtrasoMin, WidgetOptions.CompactoAtrasoMax, w.CompactoAtrasoMs,
+            v => w.CompactoAtrasoMs = (int)v, 50);
+        Row(basics, Loc.T("settings.widget.compactDelay"), compactDelay);
+
         var corner = Choice(
             [
                 ("topLeft", Loc.T("settings.widget.corner.topLeft")),
@@ -162,12 +169,15 @@ public sealed partial class SettingsWindow
             edge.Enabled = notch;
             reserve.Enabled = notch;
             reserveMode.Enabled = notch && reserve.Checked;
+            compact.Enabled = notch;
+            compactDelay.Enabled = notch && compact.Checked;
             corner.Enabled = !notch;
             orientation.Enabled = !notch;
         }
 
         mode.SelectedIndexChanged += (_, _) => SyncMode();
         reserve.CheckedChanged += (_, _) => SyncMode();
+        compact.CheckedChanged += (_, _) => SyncMode();
         SyncMode();
 
         var scale = Number((decimal)WidgetOptions.ScaleMin, (decimal)WidgetOptions.ScaleMax, (decimal)Math.Round(w.Scale, 1),
