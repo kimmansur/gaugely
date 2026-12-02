@@ -21,7 +21,8 @@
   "settings.back": "뒤로",
   "settings.sidebar.collapse": "사이드바 접기",
   "settings.sidebar.expand": "사이드바 펼치기",
-  "settings.home.subtitle": "각 서비스의 마지막 조회 값입니다. 여기서는 아무것도 조회하지 않습니다.",
+  "settings.home.subtitle": "이 창을 열었을 때 각 서비스의 마지막 조회 값입니다. 여기서는 아무것도 조회하지 않습니다.",
+  "settings.home.cachedError": "캐시된 값 — {0}",
   "settings.home.shortcuts": "이동",
   "settings.home.open": "열기",
 

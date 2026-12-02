@@ -21,7 +21,8 @@
   "settings.back": "Voltar",
   "settings.sidebar.collapse": "Recolher a barra lateral",
   "settings.sidebar.expand": "Expandir a barra lateral",
-  "settings.home.subtitle": "A última leitura de cada serviço. Nada é consultado daqui.",
+  "settings.home.subtitle": "A última leitura de cada serviço quando esta janela foi aberta. Nada é consultado daqui.",
+  "settings.home.cachedError": "Leitura em cache — {0}",
   "settings.home.shortcuts": "Ir para",
   "settings.home.open": "Abrir",
 

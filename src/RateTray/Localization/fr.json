@@ -21,7 +21,8 @@
   "settings.back": "Retour",
   "settings.sidebar.collapse": "Réduire la barre latérale",
   "settings.sidebar.expand": "Développer la barre latérale",
-  "settings.home.subtitle": "La dernière lecture de chaque service. Rien n'est interrogé d'ici.",
+  "settings.home.subtitle": "La dernière lecture de chaque service à l'ouverture de cette fenêtre. Rien n'est interrogé d'ici.",
+  "settings.home.cachedError": "Lecture en cache — {0}",
   "settings.home.shortcuts": "Aller à",
   "settings.home.open": "Ouvrir",
 

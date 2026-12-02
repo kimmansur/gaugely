@@ -46,6 +46,22 @@ internal static class SettingsNavModel
         _ => Color.FromArgb(96, 96, 104),
     };
 
+    /// <summary>Itens da barra lateral mais a página "Avançado" (sem item), que abre por uma linha em Atualizações.</summary>
+    public static int PageCount => Sidebar.Count + 1;
+
+    /// <summary>Índice de uma página em <c>ShowPage</c>: a ordem da barra lateral, com "Avançado" depois do último item.</summary>
+    public static int IndexOf(SettingsPage page)
+    {
+        for (var i = 0; i < Sidebar.Count; i++)
+            if (Sidebar[i] == page) return i;
+        return Sidebar.Count;
+    }
+
+    public static SettingsPage PageAt(int index) => index >= Sidebar.Count ? SettingsPage.Advanced : Sidebar[Math.Max(0, index)];
+
+    /// <summary>Nome estável de arquivo de uma página (as capturas não dependem da ordem da barra).</summary>
+    public static string FileKey(SettingsPage page) => page.ToString().ToLowerInvariant();
+
     public const int ExpandedWidth = 228;
     public const int CollapsedWidth = 64;
 

@@ -21,7 +21,8 @@
   "settings.back": "戻る",
   "settings.sidebar.collapse": "サイドバーを折りたたむ",
   "settings.sidebar.expand": "サイドバーを展開",
-  "settings.home.subtitle": "各サービスの最新の取得値です。ここから取得は行いません。",
+  "settings.home.subtitle": "このウィンドウを開いた時点での各サービスの最新の取得値です。ここから取得は行いません。",
+  "settings.home.cachedError": "キャッシュされた値 — {0}",
   "settings.home.shortcuts": "移動",
   "settings.home.open": "開く",
 

@@ -9,7 +9,8 @@ public sealed partial class SettingsWindow
 
     /// <summary>
     /// Fork: resumo somente de leitura. Por serviço, a última leitura que o app já tem (a mesma que
-    /// o cartão do serviço mostra), sem nenhuma consulta de rede feita por esta janela; e atalhos
+    /// o cartão do serviço mostra, de quando a janela abriu: não se atualiza com consultas
+    /// posteriores), sem nenhuma consulta de rede feita por esta janela; e atalhos
     /// para as outras páginas.
     /// </summary>
     private Control HomePage()
@@ -56,7 +57,10 @@ public sealed partial class SettingsWindow
             text = Describe(main);
             var reset = main.ResetText();
             if (reset.Length > 0) text += "  ·  " + reset;
-            color = main.IsInformational ? _theme.Text
+            // A consulta falhou e o valor é o último que deu certo: dizer isso, como o cartão de Serviços.
+            if (result.Error is { Length: > 0 } error) text += "\n" + Loc.T("settings.home.cachedError", error);
+            color = result.Error is { Length: > 0 } ? _theme.Bad
+                : main.IsInformational ? _theme.Text
                 : main.Percent >= _draft.Thresholds.Critical ? _theme.Bad
                 : main.Percent >= _draft.Thresholds.Warn ? Color.FromArgb(240, 169, 59) : _theme.Text;
         }

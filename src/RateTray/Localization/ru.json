@@ -21,7 +21,8 @@
   "settings.back": "Назад",
   "settings.sidebar.collapse": "Свернуть боковую панель",
   "settings.sidebar.expand": "Развернуть боковую панель",
-  "settings.home.subtitle": "Последние показания каждого сервиса. Отсюда ничего не запрашивается.",
+  "settings.home.subtitle": "Последние показания каждого сервиса на момент открытия этого окна. Отсюда ничего не запрашивается.",
+  "settings.home.cachedError": "Значение из кэша — {0}",
   "settings.home.shortcuts": "Перейти",
   "settings.home.open": "Открыть",
 

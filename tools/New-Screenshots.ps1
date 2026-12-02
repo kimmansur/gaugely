@@ -190,13 +190,13 @@ function Save-Details($language, $fileName) {
 }
 
 # The settings window renders itself: `--render-ui` opens it off-screen with invented readings and
-# writes every page as PNG. Page 0 (Services) is the one shown in the READMEs.
+# writes every page as PNG. The Services page ("<language>-services-janela.png") is the one shown in the READMEs; files are named by page, not by position.
 function Save-Settings($language, $fileName) {
     $exe = [System.IO.Path]::ChangeExtension($assembly, '.exe')
     $temp = Join-Path ([System.IO.Path]::GetTempPath()) ("gaugely-render-" + [guid]::NewGuid())
     $process = Start-Process -FilePath $exe -ArgumentList @('--render-ui', $temp, $language, 'dark') -Wait -PassThru -NoNewWindow
     if ($process.ExitCode -ne 0) { throw "--render-ui failed for $language (exit $($process.ExitCode))" }
-    Copy-Item (Join-Path $temp "$language-0-janela.png") (Join-Path $OutputDirectory $fileName) -Force
+    Copy-Item (Join-Path $temp "$language-services-janela.png") (Join-Path $OutputDirectory $fileName) -Force
     Remove-Item $temp -Recurse -Force
 }
 

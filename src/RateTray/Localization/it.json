@@ -21,7 +21,8 @@
   "settings.back": "Indietro",
   "settings.sidebar.collapse": "Comprimi la barra laterale",
   "settings.sidebar.expand": "Espandi la barra laterale",
-  "settings.home.subtitle": "L'ultima lettura di ogni servizio. Da qui non viene interrogato nulla.",
+  "settings.home.subtitle": "L'ultima lettura di ogni servizio all'apertura di questa finestra. Da qui non viene interrogato nulla.",
+  "settings.home.cachedError": "Lettura in cache — {0}",
   "settings.home.shortcuts": "Vai a",
   "settings.home.open": "Apri",
 

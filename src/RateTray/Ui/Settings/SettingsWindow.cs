@@ -88,6 +88,9 @@ public sealed partial class SettingsWindow : Form
         AddPage(SettingsPage.Alerts, AlertsPage);
         AddPage(SettingsPage.Updates, UpdatesPage);
         ShowNav(_nav[0].Item);
+        // O foco inicial no item da barra: no primeiro controle da página, um botão perto da borda
+        // de baixo rolava a página para mostrá-lo e cortava o título.
+        ActiveControl = _nav[0].Item;
 
         KeyDown += (_, e) => { if (e.KeyCode == Keys.Escape) { DialogResult = DialogResult.Cancel; Close(); } };
     }
@@ -118,7 +121,7 @@ public sealed partial class SettingsWindow : Form
     }
 
     /// <summary>Itens da barra lateral mais a página "Avançado", aberta por uma linha em Atualizações.</summary>
-    internal int PageCount => _nav.Count + 1;
+    internal int PageCount => SettingsNavModel.PageCount;
 
     /// <summary>A barra lateral está recolhida (só ícones)?</summary>
     internal bool SidebarCollapsed => _sidebarState.Collapsed;
@@ -596,8 +599,10 @@ public sealed partial class SettingsWindow : Form
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             BackColor = _theme.Surface,
             Margin = new Padding(0, 8, 12, 8),
-            Dock = DockStyle.Fill,
         };
+        // Sem Dock: ancorado só de um lado, o rótulo fica centralizado na vertical contra o controle.
+        text.Dock = DockStyle.None;
+        text.Anchor = SettingsTheme.RightToLeft ? AnchorStyles.Right : AnchorStyles.Left;
         var line = new FlowLayoutPanel
         {
             FlowDirection = FlowDirection.LeftToRight,
@@ -651,6 +656,9 @@ public sealed partial class SettingsWindow : Form
             var allowed = Math.Max(Shapes.Scale(this, 90), grid.ClientSize.Width / 2);
             switch (control)
             {
+                case TilePicker tiles:
+                    tiles.FitTo(Math.Max(allowed, grid.ClientSize.Width * 3 / 5));
+                    break;
                 case ChoiceBox or TextBoxBase or NumericUpDown:
                     control.Width = Math.Min(preferred, allowed);
                     break;
@@ -759,7 +767,7 @@ public sealed partial class SettingsWindow : Form
     /// <summary>Escolha por miniaturas: faz o papel de <see cref="Choice"/>, com a mesma interface.</summary>
     private TilePicker Tiles(IReadOnlyList<(string Value, string Label, TileArt Art)> options, string current, Action<string> commit)
     {
-        var picker = new TilePicker(_theme) { Font = Font };
+        var picker = new TilePicker(_theme) { Font = Font, Tips = _tips };
         foreach (var (_, label, art) in options) picker.Add(label, art);
         var index = options.ToList().FindIndex(o => o.Value.Equals(current, StringComparison.OrdinalIgnoreCase));
         picker.SelectedIndex = Math.Max(0, index);

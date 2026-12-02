@@ -21,7 +21,8 @@
   "settings.back": "返回",
   "settings.sidebar.collapse": "折叠侧边栏",
   "settings.sidebar.expand": "展开侧边栏",
-  "settings.home.subtitle": "各服务的最近一次读数。此处不会发起任何查询。",
+  "settings.home.subtitle": "打开此窗口时各服务的最近一次读数。此处不会发起任何查询。",
+  "settings.home.cachedError": "缓存读数 — {0}",
   "settings.home.shortcuts": "前往",
   "settings.home.open": "打开",
 

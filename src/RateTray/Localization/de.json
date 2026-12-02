@@ -21,7 +21,8 @@
   "settings.back": "Zurück",
   "settings.sidebar.collapse": "Seitenleiste einklappen",
   "settings.sidebar.expand": "Seitenleiste ausklappen",
-  "settings.home.subtitle": "Die letzte Messung jedes Dienstes. Von hier wird nichts abgerufen.",
+  "settings.home.subtitle": "Die letzte Messung jedes Dienstes beim Öffnen dieses Fensters. Von hier wird nichts abgerufen.",
+  "settings.home.cachedError": "Zwischengespeicherter Wert — {0}",
   "settings.home.shortcuts": "Gehe zu",
   "settings.home.open": "Öffnen",
 

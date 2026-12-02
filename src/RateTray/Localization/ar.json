@@ -21,7 +21,8 @@
   "settings.back": "رجوع",
   "settings.sidebar.collapse": "طيّ الشريط الجانبي",
   "settings.sidebar.expand": "توسيع الشريط الجانبي",
-  "settings.home.subtitle": "آخر قراءة لكل خدمة. لا يتم جلب أي شيء من هنا.",
+  "settings.home.subtitle": "آخر قراءة لكل خدمة عند فتح هذه النافذة. لا يتم جلب أي شيء من هنا.",
+  "settings.home.cachedError": "قراءة مخزنة — {0}",
   "settings.home.shortcuts": "انتقل إلى",
   "settings.home.open": "فتح",
 

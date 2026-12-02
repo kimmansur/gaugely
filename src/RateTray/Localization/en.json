@@ -21,7 +21,8 @@
   "settings.back": "Back",
   "settings.sidebar.collapse": "Collapse sidebar",
   "settings.sidebar.expand": "Expand sidebar",
-  "settings.home.subtitle": "The last reading of each service. Nothing is fetched from here.",
+  "settings.home.subtitle": "The last reading of each service when this window was opened. Nothing is fetched from here.",
+  "settings.home.cachedError": "Cached reading — {0}",
   "settings.home.shortcuts": "Go to",
   "settings.home.open": "Open",
 

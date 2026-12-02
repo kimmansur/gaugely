@@ -59,3 +59,55 @@ public class SettingsNavModelTests
         Assert.False(state.Collapsed);
     }
 }
+
+/// <summary>Fork: mapeamento índice/página usado por ShowPage, pelo renderizador e pelo script de capturas.</summary>
+public class SettingsPageIndexTests
+{
+    [Fact]
+    public void Page_count_is_sidebar_plus_advanced()
+    {
+        Assert.Equal(SettingsNavModel.Sidebar.Count + 1, SettingsNavModel.PageCount);
+    }
+
+    [Fact]
+    public void Index_and_page_round_trip_for_every_page()
+    {
+        for (var i = 0; i < SettingsNavModel.PageCount; i++)
+            Assert.Equal(i, SettingsNavModel.IndexOf(SettingsNavModel.PageAt(i)));
+    }
+
+    [Fact]
+    public void Home_is_first_services_second_and_advanced_last()
+    {
+        Assert.Equal(0, SettingsNavModel.IndexOf(SettingsPage.Home));
+        Assert.Equal(1, SettingsNavModel.IndexOf(SettingsPage.Services));
+        Assert.Equal(SettingsNavModel.PageCount - 1, SettingsNavModel.IndexOf(SettingsPage.Advanced));
+    }
+
+    [Fact]
+    public void Render_names_pages_by_name_not_by_position()
+    {
+        Assert.Equal("en-services-janela.png", SettingsRender.FileName("en", SettingsNavModel.IndexOf(SettingsPage.Services), "janela"));
+        Assert.Equal("de-advanced-pagina.png", SettingsRender.FileName("de", SettingsNavModel.PageCount - 1, "pagina"));
+    }
+
+    [Fact]
+    public void Screenshot_script_asks_for_the_services_page_by_name()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "RateTray.sln"))) dir = dir.Parent;
+        Assert.NotNull(dir);
+
+        var script = File.ReadAllText(Path.Combine(dir!.FullName, "tools", "New-Screenshots.ps1"));
+        Assert.Contains("$language-services-janela.png", script);
+        Assert.DoesNotContain("-0-janela.png", script);
+    }
+
+    [Fact]
+    public void Tile_width_shrinks_to_fit_but_never_below_the_minimum()
+    {
+        Assert.Equal(92, TilePicker.TileWidthFor(1000, 8, 3, 52, 92));
+        Assert.Equal(60, TilePicker.TileWidthFor(3 * 60 + 2 * 8 + 2, 8, 3, 52, 92));
+        Assert.Equal(52, TilePicker.TileWidthFor(100, 8, 3, 52, 92));
+    }
+}

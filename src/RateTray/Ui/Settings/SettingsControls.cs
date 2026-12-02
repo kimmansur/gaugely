@@ -626,7 +626,7 @@ internal sealed class HelpGlyph : Control
         AccessibleName = text;
         AccessibleDescription = text;
         Size = new Size(18, 18);
-        Margin = new Padding(6, 2, 0, 0);
+        Margin = new Padding(6, 1, 0, 0);
     }
 
     protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
@@ -735,8 +735,14 @@ internal sealed class TilePicker : Control
     private readonly List<(string Label, TileArt Art)> _tiles = [];
     private int _selected = -1;
     private int _hover = -1;
+    private int _tileWidth;
+    private List<TileOption>? _options;
 
     public event EventHandler? SelectedIndexChanged;
+
+    /// <summary>Dica da janela: o nome completo da miniatura sob o mouse (o texto pode estar cortado).</summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public ToolTip? Tips { get; set; }
 
     public TilePicker(SettingsTheme theme)
     {
@@ -751,11 +757,36 @@ internal sealed class TilePicker : Control
     public void Add(string label, TileArt art)
     {
         _tiles.Add((label, art));
+        _options = null;
+        UpdateSize();
+    }
+
+    private void UpdateSize()
+    {
         Size = new Size(TileWidth * _tiles.Count + Gap * (_tiles.Count - 1) + 2, TileHeight + 2);
         Invalidate();
     }
 
-    private int TileWidth => Shapes.Scale(this, 92);
+    /// <summary>
+    /// Largura de cada miniatura para caber em <paramref name="available"/>: a preferida quando
+    /// cabe; senão diminui até o mínimo (abaixo disso a linha é que deve ceder).
+    /// </summary>
+    internal static int TileWidthFor(int available, int gap, int count, int minimum, int preferred)
+    {
+        if (count <= 0) return preferred;
+        return Math.Clamp((available - 2 - gap * (count - 1)) / count, minimum, preferred);
+    }
+
+    /// <summary>Ajusta a largura das miniaturas ao espaço que a linha oferece.</summary>
+    public void FitTo(int available)
+    {
+        var width = TileWidthFor(available, Gap, _tiles.Count, Shapes.Scale(this, 52), Shapes.Scale(this, 92));
+        if (width == _tileWidth) return;
+        _tileWidth = width;
+        UpdateSize();
+    }
+
+    private int TileWidth => _tileWidth > 0 ? _tileWidth : Shapes.Scale(this, 92);
     private int TileHeight => Shapes.Scale(this, 74);
     private int Gap => Shapes.Scale(this, 8);
 
@@ -767,9 +798,18 @@ internal sealed class TilePicker : Control
         {
             var clamped = _tiles.Count == 0 ? -1 : Math.Clamp(value, 0, _tiles.Count - 1);
             if (clamped == _selected) return;
+            var old = _selected;
             _selected = clamped;
-            AccessibilityObject.Value = SelectedText;
             Invalidate();
+            if (IsHandleCreated)
+            {
+                // Leitor de tela: a opção antiga perde o estado marcado, a nova o ganha.
+                if (old >= 0) AccessibilityNotifyClients(AccessibleEvents.StateChange, old);
+                AccessibilityNotifyClients(AccessibleEvents.StateChange, clamped);
+                AccessibilityNotifyClients(AccessibleEvents.Selection, clamped);
+                AccessibilityNotifyClients(AccessibleEvents.ValueChange, -1);
+            }
+
             SelectedIndexChanged?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -778,9 +818,41 @@ internal sealed class TilePicker : Control
 
     protected override AccessibleObject CreateAccessibilityInstance() => new TileAccessible(this);
 
+    private TileOption Option(int index)
+    {
+        _options ??= [.. Enumerable.Range(0, _tiles.Count).Select(i => new TileOption(this, i))];
+        return _options[index];
+    }
+
+    /// <summary>O grupo: cada miniatura é um filho acessível (botão de opção) com nome e estado marcado.</summary>
     private sealed class TileAccessible(TilePicker owner) : ControlAccessibleObject(owner)
     {
         public override string? Value { get => owner.SelectedText; set { } }
+        public override int GetChildCount() => owner._tiles.Count;
+        public override AccessibleObject? GetChild(int index) => index >= 0 && index < owner._tiles.Count ? owner.Option(index) : null;
+    }
+
+    private sealed class TileOption(TilePicker owner, int index) : AccessibleObject
+    {
+        public override string? Name { get => owner._tiles[index].Label; set { } }
+        public override AccessibleRole Role => AccessibleRole.RadioButton;
+        public override AccessibleObject? Parent => owner.AccessibilityObject;
+        public override Rectangle Bounds => owner.RectangleToScreen(owner.TileRect(index));
+        public override string? DefaultAction => "Select";
+        public override void DoDefaultAction() => owner.SelectedIndex = index;
+        public override void Select(AccessibleSelection flags) { owner.Focus(); owner.SelectedIndex = index; }
+
+        public override AccessibleStates State
+        {
+            get
+            {
+                var state = AccessibleStates.Selectable | AccessibleStates.Focusable;
+                if (!owner.Enabled) state |= AccessibleStates.Unavailable;
+                if (owner._selected == index) state |= AccessibleStates.Checked | AccessibleStates.Selected;
+                if (owner.Focused && owner._selected == index) state |= AccessibleStates.Focused;
+                return state;
+            }
+        }
     }
 
     /// <summary>Retângulo da miniatura <paramref name="index"/>, já espelhado quando o idioma é da direita para a esquerda.</summary>
@@ -805,7 +877,12 @@ internal sealed class TilePicker : Control
     protected override void OnMouseMove(MouseEventArgs e)
     {
         var hit = HitTest(e.Location);
-        if (hit != _hover) { _hover = hit; Invalidate(); }
+        if (hit != _hover)
+        {
+            _hover = hit;
+            Invalidate();
+            Tips?.SetToolTip(this, hit >= 0 ? _tiles[hit].Label : "");
+        }
         base.OnMouseMove(e);
     }
 
