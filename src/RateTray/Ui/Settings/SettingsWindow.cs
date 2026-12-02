@@ -668,9 +668,13 @@ public sealed partial class SettingsWindow : Form
 
     private void FitTexts(TableLayoutPanel grid, List<(Control Text, Label Caption, Label? Description)> rows)
     {
-        if (grid.ClientSize.Width <= 0) return;
+        // Antes de a grade ganhar a largura da página (ainda com o tamanho padrão), qualquer limite
+        // espreme os rótulos e a linha fica com essa altura. Só mede com largura de verdade.
+        if (grid.ClientSize.Width < Shapes.Scale(this, 320)) return;
+        // Controles entram sem posição explícita: GetColumn devolve −1; a posição efetiva vem do
+        // GetPositionFromControl.
         var controls = grid.Controls.Cast<Control>()
-            .Where(c => grid.GetColumn(c) == 1 && grid.GetColumnSpan(c) == 1)
+            .Where(c => grid.GetColumnSpan(c) == 1 && grid.GetPositionFromControl(c).Column == 1)
             .Select(c => c.Width + c.Margin.Horizontal)
             .DefaultIfEmpty(0)
             .Max();
@@ -680,7 +684,10 @@ public sealed partial class SettingsWindow : Form
         {
             var room = column - text.Margin.Horizontal;
             var help = caption.Parent?.Controls.Cast<Control>().Where(c => c != caption).Sum(c => c.Width + c.Margin.Horizontal) ?? 0;
-            var captionMax = new Size(Math.Max(minimum, room - help), 0);
+            // Só limita quando o rótulo não cabe; cabendo, fica como era (sem limite).
+            var captionRoom = Math.Max(minimum, room - help);
+            var natural = TextRenderer.MeasureText(caption.Text, caption.Font).Width + caption.Padding.Horizontal;
+            var captionMax = natural > captionRoom ? new Size(captionRoom, 0) : Size.Empty;
             if (caption.MaximumSize != captionMax) caption.MaximumSize = captionMax;
             if (description is null) continue;
             var descMax = new Size(Math.Max(minimum, Math.Min(Shapes.Scale(this, 520), room - description.Margin.Horizontal)), 0);
