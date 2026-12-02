@@ -7,6 +7,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.8] - 2026-12-02
+
 ### Changed
 - Settings window redesign (presentation only; `settings.json` is unchanged): sidebar items have
   colored icon squares, and the sidebar can be collapsed to icons with a button above the content
