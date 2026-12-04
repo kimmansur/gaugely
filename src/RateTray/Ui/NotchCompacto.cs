@@ -239,6 +239,27 @@ internal static class CompactoMath
     public static int EspessuraReservada(bool compacto, int espessuraFaixa, int espessuraPilula) =>
         compacto ? Math.Min(Math.Max(0, espessuraFaixa), Math.Max(0, espessuraPilula)) : espessuraFaixa;
 
+    /// <summary>Duração da transição Recolhido↔Aberto, curta o bastante para não atrasar o gesto.</summary>
+    public const int TransicaoMs = 180;
+
+    /// <summary>Fração 0–1 já decorrida de uma transição que começou em <paramref name="inicioMs"/>.</summary>
+    public static double Fracao(long inicioMs, long agoraMs, int duracaoMs) =>
+        duracaoMs <= 0 ? 1.0 : Math.Clamp((agoraMs - inicioMs) / (double)duracaoMs, 0.0, 1.0);
+
+    /// <summary>Ease-out cúbico: parte rápido e desacelera até o alvo, sem solavanco no fim.</summary>
+    public static double EaseOutCubic(double t)
+    {
+        var u = 1.0 - Math.Clamp(t, 0.0, 1.0);
+        return 1.0 - u * u * u;
+    }
+
+    private static int Lerp(int de, int para, double fracao) => (int)Math.Round(de + (para - de) * fracao);
+
+    /// <summary>Retângulo intermediário entre <paramref name="de"/> e <paramref name="para"/> na fração dada.</summary>
+    public static Rectangle Interpolar(Rectangle de, Rectangle para, double fracao) => new(
+        Lerp(de.X, para.X, fracao), Lerp(de.Y, para.Y, fracao),
+        Lerp(de.Width, para.Width, fracao), Lerp(de.Height, para.Height, fracao));
+
     /// <summary>
     /// Retângulo da janela da pílula, na área em coordenadas locais, para o recorte arredondado: o
     /// lado encostado na borda é estendido para fora da janela, para só os cantos de fora serem

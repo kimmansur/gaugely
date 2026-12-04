@@ -79,6 +79,19 @@ public sealed class WidgetForm : Form
     private Rectangle _faixaAberta;
     private Rectangle _pilula;
     private bool _trocandoCompacto;
+
+    // Fork: transição animada Recolhido↔Aberto. O recorte (Region) desliza entre o tamanho da pílula
+    // e o da faixa; a janela em si só muda de tamanho uma vez (no início de abrir, no fim de fechar),
+    // nunca a cada quadro — a reserva da borda não precisa saber da animação correndo.
+    private readonly System.Windows.Forms.Timer _transicaoTimer = new() { Interval = 15 };
+    private bool _formaAtualPilula = true;
+    private bool _transicaoAtiva;
+    private bool _transicaoFechando;
+    private long _transicaoInicioMs;
+    private Rectangle _transicaoDeLocal;
+    private Rectangle _transicaoParaLocal;
+    private int _transicaoRaioDe;
+    private int _transicaoRaioPara;
     internal static readonly Color PilulaCor = Color.FromArgb(24, 24, 27);
     internal static readonly Color PilulaContorno = Color.FromArgb(78, 78, 84);
     internal static readonly Color PilulaContornoAbrindo = Color.FromArgb(150, 150, 158);
@@ -112,6 +125,7 @@ public sealed class WidgetForm : Form
             HoverChanged?.Invoke(this, new WidgetHoverEventArgs { Group = null });
         };
         _compactoTimer.Tick += (_, _) => TickCompacto();
+        _transicaoTimer.Tick += (_, _) => TickTransicao();
         // Fork: fim do resfriamento da reserva com pedido adiado — uma reconciliação com o shell.
         _appBar.Reconciliar += () =>
         {
@@ -286,19 +300,47 @@ public sealed class WidgetForm : Form
     {
         if (_compacto.Sincronizar(CompactoAtivo)) return;
         _compactoTimer.Stop();
+        PararTransicaoForma();
+        _formaAtualPilula = true;
         if (!CompactoAtivo) _gesto.Cancelar();
     }
 
     /// <summary>
     /// Fork: põe a janela na forma de agora — pílula ou faixa aberta. Não passa pela AppBar: a reserva
     /// já foi decidida no relayout, e o shell não precisa saber de cada abrir e fechar.
+    ///
+    /// Quando a forma muda (<paramref name="transicao"/> == true) e o Windows não tem "reduzir
+    /// movimento" ligado, a troca desliza (<see cref="IniciarTransicaoForma"/>); senão troca na hora,
+    /// como sempre.
     /// </summary>
     private void AplicarGeometria(bool transicao = false)
     {
         var pilula = EmPilula;
+        var trocouForma = pilula != _formaAtualPilula;
+        _formaAtualPilula = pilula;
+
+        if (transicao && trocouForma && SystemInformation.UIEffectsEnabled)
+            IniciarTransicaoForma(pilula);
+        else
+        {
+            PararTransicaoForma();
+            AplicarFormaExata(pilula, suprimirAviso: transicao);
+        }
+
+        if (pilula && _hovered >= 0)
+        {
+            _hovered = -1;
+            HoverChanged?.Invoke(this, new WidgetHoverEventArgs { Group = null });
+        }
+        Invalidate();
+    }
+
+    /// <summary>Troca a janela para a forma exata (pílula ou faixa aberta), sem passos intermediários.</summary>
+    private void AplicarFormaExata(bool pilula, bool suprimirAviso)
+    {
         var alvo = pilula ? _pilula : _faixaAberta;
         var raio = Math.Max(1, Math.Min(alvo.Width, alvo.Height) / 2);
-        _trocandoCompacto = transicao;
+        _trocandoCompacto = suprimirAviso;
         try
         {
             using var contorno = pilula
@@ -310,14 +352,88 @@ public sealed class WidgetForm : Form
             antigo?.Dispose();
         }
         finally { _trocandoCompacto = false; }
+    }
 
-        if (pilula && _hovered >= 0)
+    /// <summary>
+    /// Começa a transição deslizante entre a pílula e a faixa aberta. Ao abrir, a janela já vai de uma
+    /// vez para o tamanho da faixa (um só SETPOS) e só o recorte cresce depois, quadro a quadro; ao
+    /// fechar, a janela fica do tamanho da faixa até o fim e só encolhe no último quadro — a reserva da
+    /// borda nunca vê o meio do caminho.
+    /// </summary>
+    private void IniciarTransicaoForma(bool paraPilula)
+    {
+        var janela = _faixaAberta;
+        var pilulaLocal = new Rectangle(_pilula.X - janela.X, _pilula.Y - janela.Y, _pilula.Width, _pilula.Height);
+        var cheiaLocal = new Rectangle(0, 0, janela.Width, janela.Height);
+        var raioPilula = Math.Max(1, Math.Min(_pilula.Width, _pilula.Height) / 2);
+        var raioFaixa = Px(Corner);
+
+        _transicaoFechando = paraPilula;
+        _transicaoDeLocal = paraPilula ? cheiaLocal : pilulaLocal;
+        _transicaoParaLocal = paraPilula ? pilulaLocal : cheiaLocal;
+        _transicaoRaioDe = paraPilula ? raioFaixa : raioPilula;
+        _transicaoRaioPara = paraPilula ? raioPilula : raioFaixa;
+        _transicaoInicioMs = Environment.TickCount64;
+        _transicaoAtiva = true;
+
+        if (!paraPilula)   // abrindo: expande a janela já, o recorte é que começa do tamanho da pílula
         {
-            _hovered = -1;
-            HoverChanged?.Invoke(this, new WidgetHoverEventArgs { Group = null });
+            _trocandoCompacto = true;
+            try { if (Bounds != janela) Bounds = janela; }
+            finally { _trocandoCompacto = false; }
         }
+
+        AplicarQuadroAnimado(0.0);
+        _transicaoTimer.Start();
+    }
+
+    /// <summary>Recorte do quadro intermediário na fração (já com o ease-out aplicado) dada.</summary>
+    private void AplicarQuadroAnimado(double fracaoEasing)
+    {
+        var quadro = CompactoMath.Interpolar(_transicaoDeLocal, _transicaoParaLocal, fracaoEasing);
+        var raio = Math.Max(1, (int)Math.Round(_transicaoRaioDe + (_transicaoRaioPara - _transicaoRaioDe) * fracaoEasing));
+        using var contorno = NotchShape(new Rectangle(0, 0, Math.Max(1, quadro.Width), Math.Max(1, quadro.Height)), raio, _config.Widget.Borda);
+        using var m = new Matrix();
+        m.Translate(quadro.X, quadro.Y);
+        contorno.Transform(m);
+        var antigo = Region;
+        Region = new Region(contorno);
+        antigo?.Dispose();
+    }
+
+    /// <summary>Um quadro da transição: avança o recorte ou, no fim, para o timer e encaixa a forma exata.</summary>
+    private void TickTransicao()
+    {
+        if (!IsHandleCreated || IsDisposed) { _transicaoTimer.Stop(); _transicaoAtiva = false; return; }
+
+        var t = CompactoMath.Fracao(_transicaoInicioMs, Environment.TickCount64, CompactoMath.TransicaoMs);
+        if (t >= 1.0)
+        {
+            _transicaoTimer.Stop();
+            _transicaoAtiva = false;
+            AplicarFormaExata(_transicaoFechando, suprimirAviso: true);
+            Invalidate();
+            return;
+        }
+
+        AplicarQuadroAnimado(CompactoMath.EaseOutCubic(t));
         Invalidate();
     }
+
+    /// <summary>Para a transição em andamento, se houver, sem terminar o quadro nela.</summary>
+    private void PararTransicaoForma()
+    {
+        if (!_transicaoAtiva) return;
+        _transicaoAtiva = false;
+        _transicaoTimer.Stop();
+    }
+
+    /// <summary>
+    /// A janela deve desenhar a pílula preta agora? Fechando, o estado já virou Recolhido mas a
+    /// transição ainda está encolhendo o recorte da faixa — os anéis continuam no desenho até ela
+    /// acabar, senão a pílula apareceria esticada do tamanho da faixa por um instante.
+    /// </summary>
+    private bool PilulaVisivel => EmPilula && !_transicaoAtiva;
 
     /// <summary>
     /// Fork: lê o cursor, passa à máquina e aplica a troca. O timer só roda fora do estado recolhido;
@@ -608,7 +724,7 @@ public sealed class WidgetForm : Form
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
 
-        if (EmPilula)
+        if (PilulaVisivel)
         {
             DesenharPilula(g);
             return;
@@ -1100,6 +1216,7 @@ public sealed class WidgetForm : Form
         if (disposing)
         {
             _compactoTimer.Dispose();
+            _transicaoTimer.Dispose();
             _pilulaLogo?.Dispose();
             _valueFont?.Dispose();
             Region?.Dispose();
