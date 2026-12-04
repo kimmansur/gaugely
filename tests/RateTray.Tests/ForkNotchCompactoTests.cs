@@ -649,6 +649,103 @@ public class ForkNotchCompactoTests
         Assert.Contains("atual.Width == lado", Corpo(fonte, "Bitmap? LogoPilula("));
     }
 
+    // ------------------------------------------------------------ transição animada (abrir/fechar)
+
+    [Theory]
+    [InlineData(1000, 1000, 0.0)]          // começo
+    [InlineData(1000, 1090, 0.5)]          // meio
+    [InlineData(1000, 1180, 1.0)]          // fim exato
+    [InlineData(1000, 2000, 1.0)]          // depois do fim: presa em 1
+    [InlineData(1000, 900, 0.0)]           // antes do começo (relógio não decorrido): presa em 0
+    public void Fracao_fica_entre_0_e_1_e_e_proporcional_ao_tempo(long inicio, long agora, double esperado) =>
+        Assert.Equal(esperado, CompactoMath.Fracao(inicio, agora, CompactoMath.TransicaoMs), 3);
+
+    [Fact]
+    public void EaseOutCubic_comeca_em_0_termina_em_1_e_desacelera()
+    {
+        Assert.Equal(0.0, CompactoMath.EaseOutCubic(0.0), 6);
+        Assert.Equal(1.0, CompactoMath.EaseOutCubic(1.0), 6);
+        // ease-out: no meio do tempo já andou mais da metade do caminho (parte rápido, desacelera)
+        Assert.True(CompactoMath.EaseOutCubic(0.5) > 0.5);
+        Assert.Equal(0.875, CompactoMath.EaseOutCubic(0.5), 3);
+        // monotônica: nunca anda para trás
+        var anterior = 0.0;
+        for (var t = 0.0; t <= 1.0; t += 0.1)
+        {
+            var atual = CompactoMath.EaseOutCubic(t);
+            Assert.True(atual >= anterior);
+            anterior = atual;
+        }
+    }
+
+    [Fact]
+    public void EaseOutCubic_fora_de_0_a_1_fica_preso_nas_pontas()
+    {
+        Assert.Equal(0.0, CompactoMath.EaseOutCubic(-5.0), 6);
+        Assert.Equal(1.0, CompactoMath.EaseOutCubic(5.0), 6);
+    }
+
+    [Fact]
+    public void Interpolar_nas_pontas_e_exatamente_de_e_para_no_meio_e_a_media()
+    {
+        var de = new Rectangle(0, 0, 10, 20);
+        var para = new Rectangle(100, 50, 110, 220);
+        Assert.Equal(de, CompactoMath.Interpolar(de, para, 0.0));
+        Assert.Equal(para, CompactoMath.Interpolar(de, para, 1.0));
+        Assert.Equal(new Rectangle(50, 25, 60, 120), CompactoMath.Interpolar(de, para, 0.5));
+    }
+
+    [Fact]
+    public void Duracao_da_transicao_e_curta_dentro_do_pedido_pelo_Kim()
+    {
+        // ~150–220 ms, para não atrasar o gesto mas também não piscar.
+        Assert.InRange(CompactoMath.TransicaoMs, 150, 220);
+    }
+
+    [Fact]
+    public void Transicao_respeita_reduzir_movimento_e_para_o_timer_ao_fim()
+    {
+        var fonte = File.ReadAllText(Fonte("src/RateTray/Ui/WidgetForm.cs"));
+        // Abrir/fechar com a opção do Windows de reduzir movimento desligada pula a animação.
+        Assert.Contains("SystemInformation.UIEffectsEnabled", Corpo(fonte, "void AplicarGeometria("));
+        // O quadro final para o timer da transição antes de aplicar a forma exata — sem vazar rodando.
+        var tick = Corpo(fonte, "void TickTransicao(");
+        Assert.Contains("_transicaoTimer.Stop();", tick);
+        Assert.Contains("_transicaoAtiva = false;", tick);
+        // Trocar de modo (ou desligar o compacto) no meio de uma transição também para o timer.
+        Assert.Contains("PararTransicaoForma();", Corpo(fonte, "void SincronizarCompacto("));
+        // Dispose não deixa o timer da transição rodando depois da janela fechar.
+        Assert.Contains("_transicaoTimer.Dispose();", Corpo(fonte, "void Dispose("));
+    }
+
+    [Theory]
+    [InlineData("void AplicarGeometria(")]
+    [InlineData("void AplicarFormaExata(")]
+    [InlineData("void IniciarTransicaoForma(")]
+    [InlineData("void AplicarQuadroAnimado(")]
+    [InlineData("void TickTransicao(")]
+    [InlineData("void PararTransicaoForma(")]
+    public void Transicao_animada_tambem_nao_passa_pela_reserva(string metodo)
+    {
+        // Mesma garantia estrutural de Abrir_e_fechar_nao_passam_pela_reserva, estendida aos métodos
+        // novos da transição: nenhum deles pode chamar a AppBar ou forçar um relayout a cada quadro.
+        var fonte = File.ReadAllText(Fonte("src/RateTray/Ui/WidgetForm.cs"));
+        var corpo = Corpo(fonte, metodo);
+        Assert.DoesNotContain("_appBar", corpo);
+        Assert.DoesNotContain("Relayout", corpo);
+        Assert.DoesNotContain("RefazerReserva", corpo);
+    }
+
+    [Fact]
+    public void Fechando_continua_desenhando_a_faixa_ate_a_transicao_acabar()
+    {
+        // OnPaint não pode trocar para a pílula enquanto a transição de fechar ainda encolhe o
+        // recorte — senão a pílula apareceria esticada do tamanho da faixa por um instante.
+        var fonte = File.ReadAllText(Fonte("src/RateTray/Ui/WidgetForm.cs"));
+        Assert.Contains("if (PilulaVisivel)", Corpo(fonte, "void OnPaint("));
+        Assert.Contains("private bool PilulaVisivel => EmPilula && !_transicaoAtiva;", fonte);
+    }
+
     private static string Fonte(string relativo)
     {
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)
