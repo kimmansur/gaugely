@@ -12,7 +12,10 @@ internal sealed class MicrophoneCapture : IDisposable
     private readonly List<(IntPtr Header, IntPtr Data)> _buffers = [];
     private readonly MemoryStream _audio = new();
     private IntPtr _device;
-    private volatile bool _recording;
+    private readonly object _gate = new();
+    private readonly object _lifecycle = new();
+    private bool _recording;
+    private bool _disposed;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct WaveFormat
@@ -60,7 +63,7 @@ internal sealed class MicrophoneCapture : IDisposable
                 Check(waveInPrepareHeader(_device, header, size));
                 Check(waveInAddBuffer(_device, header, size));
             }
-            _recording = true;
+            lock (_gate) _recording = true;
             Check(waveInStart(_device));
         }
         catch { Dispose(); throw; }
@@ -73,45 +76,72 @@ internal sealed class MicrophoneCapture : IDisposable
 
     private void OnWave(IntPtr device, uint message, IntPtr instance, IntPtr param1, IntPtr param2)
     {
-        if (message != WimData || !_recording) return;
-        var header = Marshal.PtrToStructure<WaveHeader>(param1);
-        if (header.BytesRecorded > 0)
+        if (message != WimData) return;
+        try
         {
-            var bytes = new byte[header.BytesRecorded];
-            Marshal.Copy(header.Data, bytes, 0, bytes.Length);
-            lock (_audio) _audio.Write(bytes);
+            lock (_gate)
+            {
+                if (!_recording || _disposed) return;
+                var header = Marshal.PtrToStructure<WaveHeader>(param1);
+                if (header.BytesRecorded > 0)
+                {
+                    var bytes = new byte[header.BytesRecorded];
+                    Marshal.Copy(header.Data, bytes, 0, bytes.Length);
+                    _audio.Write(bytes);
+                }
+                if (waveInAddBuffer(device, param1, (uint)Marshal.SizeOf<WaveHeader>()) != 0)
+                    _recording = false;
+            }
         }
-        if (_recording) waveInAddBuffer(device, param1, (uint)Marshal.SizeOf<WaveHeader>());
+        catch
+        {
+            // Never allow an exception to escape into winmm's unmanaged callback thread.
+            lock (_gate) _recording = false;
+        }
     }
 
     public float[] Stop()
     {
-        _recording = false;
-        if (_device != IntPtr.Zero) waveInReset(_device);
-        byte[] bytes;
-        lock (_audio) bytes = _audio.ToArray();
-        var samples = new float[bytes.Length / 2];
-        for (var i = 0; i < samples.Length; i++) samples[i] = BitConverter.ToInt16(bytes, i * 2) / 32768f;
-        return samples;
+        lock (_lifecycle)
+        {
+            lock (_gate) _recording = false;
+            if (_device != IntPtr.Zero) Check(waveInReset(_device));
+            byte[] bytes;
+            lock (_gate) bytes = _audio.ToArray();
+            var samples = new float[bytes.Length / 2];
+            for (var i = 0; i < samples.Length; i++) samples[i] = BitConverter.ToInt16(bytes, i * 2) / 32768f;
+            return samples;
+        }
     }
 
     public void Dispose()
     {
-        _recording = false;
-        if (_device != IntPtr.Zero)
+        lock (_lifecycle)
         {
-            waveInReset(_device);
-            var size = (uint)Marshal.SizeOf<WaveHeader>();
-            foreach (var (header, data) in _buffers)
+            lock (_gate)
             {
-                waveInUnprepareHeader(_device, header, size);
-                Marshal.FreeHGlobal(header);
-                Marshal.FreeHGlobal(data);
+                if (_disposed) return;
+                _recording = false;
+                _disposed = true;
             }
-            _buffers.Clear();
-            waveInClose(_device);
-            _device = IntPtr.Zero;
+            if (_device != IntPtr.Zero)
+            {
+                waveInReset(_device);
+                var size = (uint)Marshal.SizeOf<WaveHeader>();
+                foreach (var (header, _) in _buffers)
+                    waveInUnprepareHeader(_device, header, size);
+                // If close fails, retain native buffers and managed state rather than free
+                // memory that a still-running native callback may access.
+                if (waveInClose(_device) != 0) return;
+                _device = IntPtr.Zero;
+                foreach (var (header, data) in _buffers)
+                {
+                    Marshal.FreeHGlobal(header);
+                    Marshal.FreeHGlobal(data);
+                }
+                _buffers.Clear();
+            }
+            lock (_gate) _audio.Dispose();
         }
-        _audio.Dispose();
     }
 }

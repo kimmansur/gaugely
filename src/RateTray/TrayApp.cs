@@ -104,7 +104,8 @@ public sealed class TrayApp : ApplicationContext
                 _ => null,
             });
         }, error => MessageBox.Show(Loc.T(error), "Gaugely", MessageBoxButtons.OK, MessageBoxIcon.Warning));
-        _dictation.Apply();
+        // Application.Run installs the WinForms synchronization context after this constructor.
+        Application.Idle += StartDictationWhenReady;
 
         _palette = new Palette(_config);
         _providers = ProviderFactory.All(_config);
@@ -1316,6 +1317,12 @@ public sealed class TrayApp : ApplicationContext
         _details.ShowNearTray(_lastResults, _lastUpdate, _nextPoll);
     }
 
+    private void StartDictationWhenReady(object? sender, EventArgs e)
+    {
+        Application.Idle -= StartDictationWhenReady;
+        _dictation.Apply();
+    }
+
     // --------------------------------------------------------------- shutdown
 
     /// <summary>
@@ -1412,6 +1419,7 @@ public sealed class TrayApp : ApplicationContext
         if (_layoutSaveTimer.Enabled) ConfigStore.Save(_config);   // Fork: Ctrl+roda nos últimos 500 ms não se perde
         _layoutSaveTimer.Stop();
         _shutdown.Cancel();
+        Application.Idle -= StartDictationWhenReady;
         _dictation.Dispose();
 
         foreach (var id in _icons.Keys.ToList()) RemoveIcon(id);
@@ -1437,6 +1445,7 @@ public sealed class TrayApp : ApplicationContext
             _configWatcher?.Dispose();
             _menu.Dispose();
             _shutdown.Dispose();
+            Application.Idle -= StartDictationWhenReady;
             _dictation.Dispose();
         }
 

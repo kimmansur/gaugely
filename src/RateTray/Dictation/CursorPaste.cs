@@ -10,9 +10,16 @@ internal static class CursorPaste
         public uint Flags, Time;
         public IntPtr ExtraInfo;
     }
+    [StructLayout(LayoutKind.Sequential)] private struct MouseInput
+    {
+        public int Dx, Dy;
+        public uint MouseData, Flags, Time;
+        public IntPtr ExtraInfo;
+    }
     [StructLayout(LayoutKind.Explicit)] private struct InputUnion
     {
         [FieldOffset(0)] public KeyInput Keyboard;
+        [FieldOffset(0)] public MouseInput Mouse;
     }
     [StructLayout(LayoutKind.Sequential)] private struct Input
     {
@@ -24,10 +31,13 @@ internal static class CursorPaste
     public static async Task PasteAsync(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return;
-        var previous = Clipboard.GetDataObject();
-        Clipboard.SetText(text);
+        IDataObject? previous = null;
+        var changed = false;
         try
         {
+            previous = await RetryClipboardAsync(() => Clipboard.GetDataObject());
+            changed = true;
+            await RetryClipboardAsync(() => { Clipboard.SetText(text); return true; });
             var keys = new[]
             {
                 Key(0x11, false), Key(0x56, false), Key(0x56, true), Key(0x11, true),
@@ -38,8 +48,24 @@ internal static class CursorPaste
         }
         finally
         {
-            if (previous is not null && Clipboard.ContainsText() && Clipboard.GetText() == text)
-                Clipboard.SetDataObject(previous, true);
+            if (changed && previous is not null)
+            {
+                await RetryClipboardAsync(() =>
+                {
+                    if (Clipboard.ContainsText() && Clipboard.GetText() == text)
+                        Clipboard.SetDataObject(previous, true);
+                    return true;
+                });
+            }
+        }
+    }
+
+    private static async Task<T> RetryClipboardAsync<T>(Func<T> operation)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try { return operation(); }
+            catch (ExternalException) when (attempt < 2) { await Task.Delay(75); }
         }
     }
 

@@ -43,19 +43,20 @@ public sealed partial class SettingsWindow
                 cancel.Enabled = true;
                 try
                 {
-                    var progress = new Progress<double>(p => status.Text = $"{p:P0}");
+                    var progress = new Progress<double>(p => { if (!status.IsDisposed) status.Text = $"{p:P0}"; });
                     await ModelDownloader.DownloadAsync(model, progress, _modelDownload.Token);
+                    if (IsDisposed || status.IsDisposed) return;
                     status.Text = Loc.T("dictation.ready");
                     delete.Enabled = true;
                 }
-                catch (OperationCanceledException) { status.Text = Loc.T("dictation.cancelled"); }
-                catch (Exception ex) { status.Text = Loc.T("dictation.error", ex.Message); }
+                catch (OperationCanceledException) { if (!status.IsDisposed) status.Text = Loc.T("dictation.cancelled"); }
+                catch (Exception ex) { if (!status.IsDisposed) status.Text = Loc.T("dictation.error", ex.Message); }
                 finally
                 {
                     _modelDownload.Dispose();
                     _modelDownload = null;
-                    download.Enabled = true;
-                    cancel.Enabled = false;
+                    if (!download.IsDisposed) download.Enabled = true;
+                    if (!cancel.IsDisposed) cancel.Enabled = false;
                 }
             };
             cancel.Click += (_, _) => _modelDownload?.Cancel();

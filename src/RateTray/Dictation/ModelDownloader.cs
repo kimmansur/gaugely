@@ -39,12 +39,35 @@ internal static class ModelDownloader
         }
     }
 
+    private sealed class StallTimeoutStream(Stream inner, TimeSpan timeout) : Stream
+    {
+        public override bool CanRead => inner.CanRead;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            using var stall = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            stall.CancelAfter(timeout);
+            try { return await inner.ReadAsync(buffer, stall.Token); }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            { throw new TimeoutException("Model download stalled."); }
+        }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override void Flush() => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
     public static async Task DownloadAsync(WhisperModel model, IProgress<double>? progress, CancellationToken token)
     {
         using var client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
         using var response = await client.GetAsync(model.Url, HttpCompletionOption.ResponseHeadersRead, token);
         response.EnsureSuccessStatusCode();
         await using var source = await response.Content.ReadAsStreamAsync(token);
-        await SaveVerifiedAsync(source, model, WhisperModels.Directory, progress, token);
+        using var stalled = new StallTimeoutStream(source, TimeSpan.FromSeconds(60));
+        await SaveVerifiedAsync(stalled, model, WhisperModels.Directory, progress, token);
     }
 }
