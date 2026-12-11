@@ -1,14 +1,12 @@
 {
   "language.name": "Deutsch",
   "format.dateTime": "ddd, d. MMM, HH:mm",
-
   "settings.title": "Gaugely-Einstellungen",
   "settings.footer": "Gaugely {0} · MIT-Lizenz",
   "settings.save": "Speichern",
   "settings.cancel": "Abbrechen",
   "settings.openJson": "settings.json öffnen",
   "settings.browse": "Durchsuchen…",
-
   "settings.nav.home": "Start",
   "settings.nav.services": "Dienste",
   "settings.nav.tray": "Infobereich",
@@ -25,7 +23,6 @@
   "settings.home.cachedError": "Zwischengespeicherter Wert — {0}",
   "settings.home.shortcuts": "Gehe zu",
   "settings.home.open": "Öffnen",
-
   "settings.services.subtitle": "Jeder Anbieter kann zwei Bereiche haben: das Abo-Kontingent, das sich füllt und wieder zurückgesetzt wird, und die API-Ausgaben, die mit einem Schlüssel abgefragt werden.",
   "settings.services.vaultBanner": "Schlüssel werden verschlüsselt in der Windows-Anmeldeinformationsverwaltung gespeichert — nie in settings.json",
   "settings.track.subscription": "Abo",
@@ -42,7 +39,6 @@
   "settings.status.waiting": "Warten auf die erste Abfrage",
   "settings.status.noKey": "Noch kein Schlüssel",
   "settings.status.off": "Deaktiviert",
-
   "settings.keys.label": "Schlüssel für {0}",
   "settings.keys.placeholder": "Schlüssel hier einfügen",
   "settings.keys.save": "Im Tresor speichern",
@@ -55,7 +51,6 @@
   "settings.keys.notConfigured": "Kein Schlüssel",
   "settings.keys.saveFailed": "Der Schlüssel konnte nicht in der Windows-Anmeldeinformationsverwaltung gespeichert werden.",
   "settings.keys.removeFailed": "Der Schlüssel konnte nicht aus der Windows-Anmeldeinformationsverwaltung entfernt werden.",
-
   "settings.tray.subtitle": "Was die Symbole neben der Uhr anzeigen.",
   "settings.tray.group": "Ein Symbol pro Dienst",
   "settings.tray.groupHint": "Zeigt das am stärksten ausgelastete Limit jedes Dienstes. Ausschalten, um ein Symbol pro Limit zu erhalten.",
@@ -67,7 +62,6 @@
   "settings.tray.noData": "Noch nichts abgefragt. Die Liste füllt sich nach der ersten erfolgreichen Abfrage.",
   "settings.tray.rediscover": "Limits neu erkennen",
   "settings.tray.rediscoverHint": "Bei der nächsten Abfrage werden alle von den Konten gemeldeten Limits wieder eingeschaltet.",
-
   "settings.widget.subtitle": "Eine kleine Leiste, die immer im Vordergrund bleibt und dieselben Werte wie der Infobereich zeigt.",
   "settings.widget.enabled": "Schwebendes Widget anzeigen",
   "settings.widget.enabledHint": "Klicken öffnet die Details, Rechtsklick das Menü.",
@@ -111,7 +105,6 @@
   "settings.widget.dial.gauge": "G-Anzeige",
   "settings.widget.dial.semicircle": "Halbkreis",
   "settings.widget.dial.segmented": "Segmentiert",
-
   "settings.appearance.subtitle": "Sprache, Farben und Aussehen der Symbole.",
   "settings.language": "Sprache",
   "settings.languageHint": "Automatisch folgt der Anzeigesprache von Windows.",
@@ -130,7 +123,6 @@
   "settings.color.shadeSpreadHint": "Wie stark sich die Symbole eines Dienstes in der Helligkeit unterscheiden.",
   "settings.color.reset": "Standardfarben wiederherstellen",
   "settings.preview": "Vorschau",
-
   "settings.alerts.subtitle": "Wann die Zahlen die Farbe wechseln und wann Windows eine Benachrichtigung zeigt.",
   "settings.alerts.levels": "Stufen",
   "settings.alerts.levelsHint": "Gilt für alle Dienste mit Kontingent.",
@@ -140,7 +132,6 @@
   "settings.notifyEnabled": "Benachrichtigen, wenn ein Limit überschritten wird",
   "settings.notifyHint": "Einmal, wenn ein Limit diesen Wert erreicht; erneut nur, wenn es darunter fällt und wieder steigt.",
   "settings.notifyAt": "Benachrichtigen ab (%)",
-
   "settings.updates.subtitle": "Gaugely installiert nie etwas von selbst — jede Installation muss bestätigt werden.",
   "settings.updates.current": "Installierte Version",
   "settings.updates.autoHint": "Sucht höchstens einmal täglich beim Start auf GitHub nach einer neuen Version.",
@@ -149,7 +140,6 @@
   "settings.updates.available": "Version {0} ist verfügbar. Zum Installieren „Über Gaugely“ im Menü des Infobereichs öffnen.",
   "settings.updates.issuesLink": "Problem melden",
   "settings.conflict": "settings.json wurde außerhalb von Gaugely geändert, während dieses Fenster geöffnet war.\n\nJa: Die Einstellungen dieses Fensters über die Datei speichern.\nNein: Die Änderungen dieses Fensters verwerfen und die Datei behalten.\nAbbrechen: Zurück zum Fenster.",
-
   "settings.advanced.subtitle": "Zeitsteuerung und Dateien. Alles hier steht auch in settings.json.",
   "settings.advanced.polling": "Abfragen",
   "settings.refresh": "Abfragen alle (Sekunden)",
@@ -166,7 +156,6 @@
   "settings.advanced.interval": "Intervall (s)",
   "settings.advanced.json": "Einstellungsdatei",
   "settings.advanced.jsonHint": "Änderungen in der Datei werden automatisch übernommen. API-Schlüssel werden darin nie gespeichert.",
-
   "menu.details": "Details anzeigen",
   "menu.refresh": "Jetzt aktualisieren",
   "menu.widget": "Schwebendes Widget",
@@ -198,7 +187,6 @@
   "menu.quit": "Beenden",
   "menu.noData": "Noch keine Daten",
   "menu.notReported": "{0}  (derzeit nicht gemeldet)",
-
   "about.title": "Über Gaugely",
   "about.tagline": "Limits von KI-Abos und API-Ausgaben, live im Windows-Infobereich.",
   "about.version": "Version {0}",
@@ -221,14 +209,12 @@
   "about.updateNotice": "Gaugely {0} ist verfügbar. Zum Installieren „Über Gaugely“ öffnen.",
   "about.issues": "Problem melden oder Verbesserung vorschlagen",
   "about.basedOn": "Basiert auf RateTray von nowrap (MIT)",
-
   "dialog.autostartFailed": "Die Autostart-Einstellung konnte nicht geändert werden:\n{0}",
   "dialog.settingsFailed": "Die Einstellungen konnten nicht geöffnet werden:\n{0}",
   "dialog.saveFailed": "Die Einstellungen konnten nicht gespeichert werden in:\n{0}\n\nIhre Änderungen sind weiterhin im Fenster.",
   "notice.saveBlocked": "Eine Änderung wurde nicht gespeichert: settings.json wurde außerhalb von Gaugely bearbeitet (oder ist ungültig), und die Version der Datei hat Vorrang.",
   "notice.saveFailed": "Eine Änderung konnte nicht in {0} gespeichert werden. Sie gilt, bis Gaugely beendet wird.",
   "toast.title": "{0}: {1} % verbraucht",
-
   "details.auth": "Anmeldung: {0}",
   "details.footer": "Aktualisiert {0}  ·  alle {1} s  ·  Esc schließt",
   "details.retryIn": "nächster Versuch in {0}",
@@ -240,7 +226,6 @@
   "auth.notLoggedIn": "nicht angemeldet",
   "auth.apiKey": "API-Schlüssel",
   "auth.noKey": "kein API-Schlüssel",
-
   "limit.resetUnknown": "Zurücksetzung unbekannt",
   "limit.resetDue": "Zurücksetzung am {0} (fällig)",
   "limit.resetIn": "Zurücksetzung am {0} (in {1})",
@@ -251,7 +236,6 @@
   "window.weeks": "{0} Wochen",
   "window.days": "{0} T",
   "window.hours": "{0} h",
-
   "label.claude.session": "Sitzung (5 h)",
   "label.claude.weeklyAll": "Woche · Alle Modelle",
   "label.claude.weeklyScoped": "Woche · {0}",
@@ -278,7 +262,6 @@
   "note.api.tokens": "{0} Tokens",
   "note.kimiapi.split": "Gutschein {0} · Guthaben {1}",
   "note.deepseek.split": "Gutschrift {0} · Aufladung {1}",
-
   "error.backoff": "Nach wiederholten Fehlern pausiert — neuer Versuch in Kürze",
   "error.fetchFailed": "Abfrage fehlgeschlagen: {0}",
   "error.insecureUrl": "Anmeldedaten werden nicht an eine Adresse ohne HTTPS gesendet: {0}",
@@ -328,5 +311,26 @@
   "error.api.timeout": "{0} hat nicht innerhalb von {1} s geantwortet",
   "error.api.http": "HTTP {0} von {1}",
   "error.api.noData": "{0} hat keine Abrechnungsdaten geliefert",
-  "error.api.incomplete": "{0}: Der Bericht war unvollständig, daher wird keine Summe angezeigt"
+  "error.api.incomplete": "{0}: Der Bericht war unvollständig, daher wird keine Summe angezeigt",
+  "settings.nav.dictation": "Diktat",
+  "dictation.subtitle": "Lokales Diktat ohne Audioübertragung. Zum Sprechen Tastenkombination halten.",
+  "dictation.enabled": "Diktat aktivieren",
+  "dictation.enabledHint": "Standardmäßig aus. Laden Sie vor der Nutzung ein Modell herunter.",
+  "dictation.shortcut": "Tastenkombination",
+  "dictation.language": "Sprache",
+  "dictation.pt": "Portugiesisch",
+  "dictation.auto": "Automatisch erkennen",
+  "dictation.models": "Whisper-Modelle",
+  "dictation.modelsHint": "Offizielle whisper.cpp-Quelle. Download nur nach Klick.",
+  "dictation.multilingual": "Mehrsprachig",
+  "dictation.recommended": "Empfohlen",
+  "dictation.download": "Herunterladen",
+  "dictation.cancel": "Abbrechen",
+  "dictation.delete": "Löschen",
+  "dictation.ready": "Bereit",
+  "dictation.cancelled": "Abgebrochen",
+  "dictation.error": "Fehler: {0}",
+  "dictation.recording": "Aufnahme…",
+  "dictation.transcribing": "Transkription…",
+  "dictation.noModel": "Laden Sie das ausgewählte Modell unter Einstellungen → Diktat herunter."
 }

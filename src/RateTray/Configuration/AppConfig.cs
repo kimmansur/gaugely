@@ -117,6 +117,7 @@ public sealed class AppConfig
 
     /// <summary>Fork: faixa flutuante sempre visível, complementar aos ícones da bandeja.</summary>
     public WidgetOptions Widget { get; set; } = new();
+    public DictationOptions Dictation { get; set; } = new();
 
     /// <summary>
     /// Fork: um ícone por serviço na bandeja (o limite que trava primeiro), com o detalhe de cada
@@ -170,6 +171,7 @@ public sealed class AppConfig
         DeepSeek = (DeepSeek ?? new() { MinIntervalSeconds = 300 }).Normalize();
         Experiential = (Experiential ?? new() { MinIntervalSeconds = 300 }).Normalize();
         Widget = (Widget ?? new()).Normalize();
+        Dictation = (Dictation ?? new()).Normalize();
 
         return this;
     }
@@ -704,6 +706,22 @@ public sealed class AntigravityOptions
     {
         TimeoutSeconds = Math.Clamp(TimeoutSeconds, 5, 300);
         MinIntervalSeconds = Math.Clamp(MinIntervalSeconds, 0, 3_600);
+        return this;
+    }
+}
+
+public sealed class DictationOptions
+{
+    public bool Enabled { get; set; }
+    public string Model { get; set; } = "small";
+    public string Language { get; set; } = "pt";
+    public string Shortcut { get; set; } = "Ctrl+Win";
+
+    internal DictationOptions Normalize()
+    {
+        if (!RateTray.Dictation.WhisperModels.All.Any(m => m.Id == Model)) Model = "small";
+        Language = Language == "auto" ? "auto" : "pt";
+        if (Shortcut is not ("Ctrl+Win" or "Ctrl+Alt")) Shortcut = "Ctrl+Win";
         return this;
     }
 }

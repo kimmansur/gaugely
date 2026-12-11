@@ -1,7 +1,7 @@
 namespace RateTray.Ui.Settings;
 
 /// <summary>Páginas da janela de ajustes. <see cref="Advanced"/> não tem item na barra lateral.</summary>
-internal enum SettingsPage { Home, Services, Tray, Widget, Appearance, Alerts, Updates, Advanced }
+internal enum SettingsPage { Home, Services, Tray, Widget, Dictation, Appearance, Alerts, Updates, Advanced }
 
 /// <summary>
 /// Fork: modelo da navegação, sem WinForms para poder ser testado: quais páginas aparecem na barra
@@ -11,7 +11,7 @@ internal static class SettingsNavModel
 {
     /// <summary>Ordem dos itens na barra lateral. "Avançado" fica de fora: abre por uma linha em Atualizações.</summary>
     public static IReadOnlyList<SettingsPage> Sidebar { get; } =
-        [SettingsPage.Home, SettingsPage.Services, SettingsPage.Tray, SettingsPage.Widget,
+        [SettingsPage.Home, SettingsPage.Services, SettingsPage.Tray, SettingsPage.Widget, SettingsPage.Dictation,
          SettingsPage.Appearance, SettingsPage.Alerts, SettingsPage.Updates];
 
     /// <summary>A página de onde se chega a esta: o item da barra que fica marcado enquanto ela está aberta.</summary>
@@ -24,6 +24,7 @@ internal static class SettingsNavModel
         SettingsPage.Services => "",
         SettingsPage.Tray => "",
         SettingsPage.Widget => "",
+        SettingsPage.Dictation => "",
         SettingsPage.Appearance => "",
         SettingsPage.Alerts => "",
         SettingsPage.Updates => "",
@@ -40,6 +41,7 @@ internal static class SettingsNavModel
         SettingsPage.Services => Color.FromArgb(107, 79, 187),
         SettingsPage.Tray => Color.FromArgb(15, 123, 108),
         SettingsPage.Widget => Color.FromArgb(181, 101, 29),
+        SettingsPage.Dictation => Color.FromArgb(83, 93, 158),
         SettingsPage.Appearance => Color.FromArgb(194, 57, 179),
         SettingsPage.Alerts => Color.FromArgb(196, 43, 28),
         SettingsPage.Updates => Color.FromArgb(58, 125, 34),

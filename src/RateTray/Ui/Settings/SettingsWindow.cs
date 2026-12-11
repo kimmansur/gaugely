@@ -84,6 +84,7 @@ public sealed partial class SettingsWindow : Form
         AddPage(SettingsPage.Services, ServicesPage);
         AddPage(SettingsPage.Tray, TrayPage);
         AddPage(SettingsPage.Widget, WidgetPage);
+        AddPage(SettingsPage.Dictation, DictationPage);
         AddPage(SettingsPage.Appearance, AppearancePage);
         AddPage(SettingsPage.Alerts, AlertsPage);
         AddPage(SettingsPage.Updates, UpdatesPage);
@@ -269,6 +270,7 @@ public sealed partial class SettingsWindow : Form
         SettingsPage.Services => Loc.T("settings.nav.services"),
         SettingsPage.Tray => Loc.T("settings.nav.tray"),
         SettingsPage.Widget => Loc.T("settings.nav.widget"),
+        SettingsPage.Dictation => Loc.T("settings.nav.dictation"),
         SettingsPage.Appearance => Loc.T("settings.nav.appearance"),
         SettingsPage.Alerts => Loc.T("settings.nav.alerts"),
         SettingsPage.Updates => Loc.T("settings.nav.updates"),

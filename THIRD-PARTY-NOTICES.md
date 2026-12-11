@@ -43,3 +43,11 @@ Anthropic, Claude, OpenAI, Codex, Google, Gemini, Antigravity, Kimi, Moonshot AI
 trademarks of their respective owners.
 Each mark is used only to identify the service whose usage Gaugely displays. Gaugely is not
 affiliated with, sponsored or endorsed by any of them.
+
+## Whisper.net and whisper.cpp
+
+Whisper.net (MIT), https://github.com/sandrohanea/whisper.net, wraps whisper.cpp
+(MIT), https://github.com/ggml-org/whisper.cpp. Gaugely distributes the CPU runtime
+through NuGet. Optional model files are downloaded only after a user click from
+https://huggingface.co/ggerganov/whisper.cpp and remain licensed by their respective
+rights holders. The application checks each model's SHA-256 before activation.

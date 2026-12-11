@@ -7,9 +7,9 @@ namespace RateTray.Tests;
 public class SettingsNavModelTests
 {
     [Fact]
-    public void Sidebar_lists_seven_pages_starting_at_home_and_without_advanced()
+    public void Sidebar_lists_eight_pages_starting_at_home_and_without_advanced()
     {
-        Assert.Equal(7, SettingsNavModel.Sidebar.Count);
+        Assert.Equal(8, SettingsNavModel.Sidebar.Count);
         Assert.Equal(SettingsPage.Home, SettingsNavModel.Sidebar[0]);
         Assert.DoesNotContain(SettingsPage.Advanced, SettingsNavModel.Sidebar);
         Assert.Equal(SettingsNavModel.Sidebar.Distinct().Count(), SettingsNavModel.Sidebar.Count);
