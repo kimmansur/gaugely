@@ -55,6 +55,14 @@ public sealed class WidgetForm : Form
     private readonly Palette _palette;
 
     private IReadOnlyList<WidgetGroup> _groups = [];
+    private string? _dictationStatus;
+
+    public void SetDictationStatus(string? status)
+    {
+        _dictationStatus = status;
+        if (status is not null && CompactoAtivo && _compacto.AbrirJa()) AplicarGeometria(transicao: false);
+        Invalidate();
+    }
     // Fork: Item 8 - cache do grupo para evitar recálculo (LINQ) no paint
     private IReadOnlyList<(WidgetGroup Group, LimitReading? Summary, LimitReading? Binding)> _cachedGroups = [];
     private int _dpi = 96;
@@ -445,7 +453,7 @@ public sealed class WidgetForm : Form
 
         var cursor = MousePosition;
         var alvo = Bounds.Contains(cursor) ? AlvoCursor.Dentro : AlvoCursor.Fora;
-        var segura = _dragging || ContextMenuStrip is { Visible: true } || ManterAberta?.Invoke() == true;
+        var segura = _dictationStatus is not null || _dragging || ContextMenuStrip is { Visible: true } || ManterAberta?.Invoke() == true;
         _compacto.AtrasoAbrirMs = _config.Widget.CompactoAtrasoMs;
         _compacto.ToleranciaPx = Math.Max(2, Px(3));
         if (_compacto.Atualizar(alvo, cursor, segura, Environment.TickCount64)) AplicarGeometria(transicao: true);
@@ -750,6 +758,13 @@ public sealed class WidgetForm : Form
         // Alça de arrasto (grip handle) na face externa — um arco discreto
         if (_config.Widget.MostrarAlca && IsNotch)
             PaintHandle(g);
+
+        if (_dictationStatus is not null)
+        {
+            TextRenderer.DrawText(g, _dictationStatus, _valueFont, ClientRectangle, Foreground,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
+            return;
+        }
 
         if (_groups.Count == 0)
         {

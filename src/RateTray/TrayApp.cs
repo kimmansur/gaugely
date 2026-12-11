@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using RateTray.Configuration;
+using RateTray.Dictation;
 using RateTray.Localization;
 using RateTray.Model;
 using RateTray.Providers;
@@ -23,6 +24,7 @@ public sealed class TrayApp : ApplicationContext
     private const int MinRefreshSeconds = 30;
 
     private readonly AppConfig _config;
+    private readonly DictationController _dictation;
     private readonly Palette _palette;
     private readonly List<IUsageProvider> _providers;
     private readonly System.Windows.Forms.Timer _timer = new();
@@ -93,6 +95,16 @@ public sealed class TrayApp : ApplicationContext
     {
         _config = ConfigStore.Load();
         Loc.Use(_config.Language);
+        _dictation = new DictationController(_config, phase =>
+        {
+            _widget?.SetDictationStatus(phase switch
+            {
+                DictationPhase.Recording => Loc.T("dictation.recording"),
+                DictationPhase.Transcribing => Loc.T("dictation.transcribing"),
+                _ => null,
+            });
+        }, error => MessageBox.Show(Loc.T(error), "Gaugely", MessageBoxButtons.OK, MessageBoxIcon.Warning));
+        _dictation.Apply();
 
         _palette = new Palette(_config);
         _providers = ProviderFactory.All(_config);
@@ -1091,6 +1103,7 @@ public sealed class TrayApp : ApplicationContext
 
         // Fork: a faixa também é ajustada pela configuração — liga, desliga ou se redesenha.
         SetWidget(_config.Widget.Enabled, save: false);
+        _dictation.Apply();
         _widget?.Relayout();
         _widget?.Invalidate();
         SyncIcons();
@@ -1399,6 +1412,7 @@ public sealed class TrayApp : ApplicationContext
         if (_layoutSaveTimer.Enabled) ConfigStore.Save(_config);   // Fork: Ctrl+roda nos últimos 500 ms não se perde
         _layoutSaveTimer.Stop();
         _shutdown.Cancel();
+        _dictation.Dispose();
 
         foreach (var id in _icons.Keys.ToList()) RemoveIcon(id);
 
@@ -1423,6 +1437,7 @@ public sealed class TrayApp : ApplicationContext
             _configWatcher?.Dispose();
             _menu.Dispose();
             _shutdown.Dispose();
+            _dictation.Dispose();
         }
 
         base.Dispose(disposing);

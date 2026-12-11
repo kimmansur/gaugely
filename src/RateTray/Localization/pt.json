@@ -1,14 +1,12 @@
 {
   "language.name": "Português (Brasil)",
   "format.dateTime": "ddd, d 'de' MMM, HH:mm",
-
   "settings.title": "Configurações do Gaugely",
   "settings.footer": "Gaugely {0} · licença MIT",
   "settings.save": "Salvar",
   "settings.cancel": "Cancelar",
   "settings.openJson": "Abrir settings.json",
   "settings.browse": "Procurar…",
-
   "settings.nav.home": "Início",
   "settings.nav.services": "Serviços",
   "settings.nav.tray": "Bandeja",
@@ -25,7 +23,6 @@
   "settings.home.cachedError": "Leitura em cache — {0}",
   "settings.home.shortcuts": "Ir para",
   "settings.home.open": "Abrir",
-
   "settings.services.subtitle": "Cada fornecedor pode ter dois trilhos: a cota da assinatura, que enche e zera, e o gasto da API, lido com uma chave.",
   "settings.services.vaultBanner": "As chaves ficam criptografadas no Gerenciador de Credenciais do Windows — nunca no settings.json",
   "settings.track.subscription": "Assinatura",
@@ -42,7 +39,6 @@
   "settings.status.waiting": "Aguardando a primeira leitura",
   "settings.status.noKey": "Nenhuma chave ainda",
   "settings.status.off": "Desligado",
-
   "settings.keys.label": "Chave de {0}",
   "settings.keys.placeholder": "Cole a chave aqui",
   "settings.keys.save": "Salvar no cofre",
@@ -55,7 +51,6 @@
   "settings.keys.notConfigured": "Sem chave",
   "settings.keys.saveFailed": "Não foi possível salvar a chave no Gerenciador de Credenciais do Windows.",
   "settings.keys.removeFailed": "Não foi possível remover a chave do Gerenciador de Credenciais do Windows.",
-
   "settings.tray.subtitle": "O que os ícones ao lado do relógio mostram.",
   "settings.tray.group": "Um ícone por serviço",
   "settings.tray.groupHint": "Mostra o limite mais cheio de cada serviço. Desligue para ter um ícone por limite.",
@@ -67,7 +62,6 @@
   "settings.tray.noData": "Nada foi lido ainda. A lista aparece depois da primeira leitura bem-sucedida.",
   "settings.tray.rediscover": "Descobrir os limites de novo",
   "settings.tray.rediscoverHint": "Na próxima leitura, todos os limites que as contas informam voltam a ser ligados.",
-
   "settings.widget.subtitle": "Uma faixa pequena, sempre visível, com os mesmos números da bandeja.",
   "settings.widget.enabled": "Mostrar a faixa flutuante",
   "settings.widget.enabledHint": "Clique para abrir os detalhes; botão direito para o menu.",
@@ -111,7 +105,6 @@
   "settings.widget.dial.gauge": "Medidor G",
   "settings.widget.dial.semicircle": "Semicírculo",
   "settings.widget.dial.segmented": "Segmentado",
-
   "settings.appearance.subtitle": "Idioma, cores e o visual dos ícones.",
   "settings.language": "Idioma",
   "settings.languageHint": "Automático segue o idioma de exibição do Windows.",
@@ -130,7 +123,6 @@
   "settings.color.shadeSpreadHint": "Quanto os ícones de um mesmo serviço diferem em brilho.",
   "settings.color.reset": "Restaurar as cores padrão",
   "settings.preview": "Prévia",
-
   "settings.alerts.subtitle": "Quando os números mudam de cor e quando o Windows avisa.",
   "settings.alerts.levels": "Níveis",
   "settings.alerts.levelsHint": "Vale para todos os serviços com cota.",
@@ -140,7 +132,6 @@
   "settings.notifyEnabled": "Avisar quando um limite for ultrapassado",
   "settings.notifyHint": "Uma vez quando um limite chega a este nível; de novo só se ele cair abaixo e voltar.",
   "settings.notifyAt": "Avisar a partir de (%)",
-
   "settings.updates.subtitle": "O Gaugely nunca instala nada sozinho — você sempre confirma.",
   "settings.updates.current": "Versão instalada",
   "settings.updates.autoHint": "Procura uma versão nova no GitHub no máximo uma vez por dia, ao iniciar.",
@@ -149,7 +140,6 @@
   "settings.updates.available": "A versão {0} está disponível. Abra Sobre no menu da bandeja para instalar.",
   "settings.updates.issuesLink": "Abrir um chamado",
   "settings.conflict": "O settings.json foi alterado fora do Gaugely enquanto esta janela estava aberta.\n\nSim: salvar os ajustes desta janela por cima do arquivo.\nNão: descartar as mudanças desta janela e ficar com o arquivo.\nCancelar: voltar à janela.",
-
   "settings.advanced.subtitle": "Tempos e arquivos. Tudo aqui também está no settings.json.",
   "settings.advanced.polling": "Leituras",
   "settings.refresh": "Ler a cada (segundos)",
@@ -166,7 +156,6 @@
   "settings.advanced.interval": "Intervalo (s)",
   "settings.advanced.json": "Arquivo de configurações",
   "settings.advanced.jsonHint": "Alterações feitas no arquivo são aplicadas automaticamente. As chaves de API nunca ficam nele.",
-
   "menu.details": "Mostrar detalhes",
   "menu.refresh": "Atualizar agora",
   "menu.widget": "Faixa flutuante",
@@ -198,7 +187,6 @@
   "menu.quit": "Sair",
   "menu.noData": "Ainda sem dados",
   "menu.notReported": "{0}  (não informado no momento)",
-
   "about.title": "Sobre o Gaugely",
   "about.tagline": "Limites das assinaturas de IA e gasto das APIs, ao vivo na bandeja do Windows.",
   "about.version": "Versão {0}",
@@ -221,14 +209,12 @@
   "about.updateNotice": "O Gaugely {0} está disponível. Abra Sobre para instalar.",
   "about.issues": "Relatar um problema ou sugerir uma melhoria",
   "about.basedOn": "Baseado no RateTray, de nowrap (MIT)",
-
   "dialog.autostartFailed": "Não foi possível mudar a inicialização com o Windows:\n{0}",
   "dialog.settingsFailed": "Não foi possível abrir as configurações:\n{0}",
   "dialog.saveFailed": "Não foi possível salvar as configurações em:\n{0}\n\nAs alterações continuam na janela.",
   "notice.saveBlocked": "Uma mudança não foi salva: o settings.json foi editado fora do Gaugely (ou está inválido), e a versão do arquivo tem prioridade.",
   "notice.saveFailed": "Uma mudança não pôde ser salva em {0}. Ela vale até o Gaugely fechar.",
   "toast.title": "{0}: {1} % usado",
-
   "details.auth": "Login: {0}",
   "details.footer": "Atualizado {0}  ·  a cada {1} s  ·  Esc fecha",
   "details.retryIn": "nova tentativa em {0}",
@@ -240,7 +226,6 @@
   "auth.notLoggedIn": "não conectado",
   "auth.apiKey": "chave de API",
   "auth.noKey": "sem chave de API",
-
   "limit.resetUnknown": "Renovação desconhecida",
   "limit.resetDue": "Renova {0} (vencido)",
   "limit.resetIn": "Renova {0} (em {1})",
@@ -251,7 +236,6 @@
   "window.weeks": "{0} semanas",
   "window.days": "{0} d",
   "window.hours": "{0} h",
-
   "label.claude.session": "Sessão (5 h)",
   "label.claude.weeklyAll": "Semana · Todos os modelos",
   "label.claude.weeklyScoped": "Semana · {0}",
@@ -278,7 +262,6 @@
   "note.api.tokens": "{0} tokens",
   "note.kimiapi.split": "Bônus {0} · recarga {1}",
   "note.deepseek.split": "Concedido {0} · recarregado {1}",
-
   "error.backoff": "Pausado após falhas seguidas — tenta de novo em breve",
   "error.fetchFailed": "A requisição falhou: {0}",
   "error.insecureUrl": "Credenciais não são enviadas para endereço sem HTTPS: {0}",
@@ -328,5 +311,26 @@
   "error.api.timeout": "{0} não respondeu em {1} s",
   "error.api.http": "HTTP {0} de {1}",
   "error.api.noData": "{0} não retornou dados de faturamento",
-  "error.api.incomplete": "{0}: o relatório veio incompleto, por isso o total não é mostrado"
+  "error.api.incomplete": "{0}: o relatório veio incompleto, por isso o total não é mostrado",
+  "settings.nav.dictation": "Ditado",
+  "dictation.subtitle": "Ditado local sem envio de áudio. Segure a tecla para falar.",
+  "dictation.enabled": "Ativar ditado",
+  "dictation.enabledHint": "Desligado por padrão. Baixe um modelo antes de usar.",
+  "dictation.shortcut": "Tecla de segurar",
+  "dictation.language": "Idioma",
+  "dictation.pt": "Português",
+  "dictation.auto": "Detectar automaticamente",
+  "dictation.models": "Modelos Whisper",
+  "dictation.modelsHint": "Fonte oficial whisper.cpp. O download só começa ao clicar.",
+  "dictation.multilingual": "Multilíngue",
+  "dictation.recommended": "Recomendado",
+  "dictation.download": "Baixar",
+  "dictation.cancel": "Cancelar",
+  "dictation.delete": "Apagar",
+  "dictation.ready": "Pronto",
+  "dictation.cancelled": "Cancelado",
+  "dictation.error": "Erro: {0}",
+  "dictation.recording": "Gravando…",
+  "dictation.transcribing": "Transcrevendo…",
+  "dictation.noModel": "Baixe o modelo escolhido em Ajustes → Ditado."
 }
